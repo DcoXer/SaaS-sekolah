@@ -1,8 +1,11 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, onMounted, onUnmounted } from 'vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
 import JsonLd from '@/Components/JsonLd.vue';
+
+defineOptions({ layout: PublicLayout });
 
 const props = defineProps({
     extracurricular: { type: Object,  required: true },

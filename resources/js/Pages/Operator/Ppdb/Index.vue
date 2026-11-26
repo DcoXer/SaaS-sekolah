@@ -6,6 +6,7 @@ import Modal from '@/Components/Modal.vue';
 import FilterSelect from '@/Components/FilterSelect.vue';
 
 const props = defineProps({
+    academicYears: { type: Array, required: true },
     setting:       { type: Object, default: null },
     registrations: { type: Object, default: null },
     stats:         { type: Object, default: null },
@@ -16,6 +17,7 @@ const props = defineProps({
 const showSettingModal = ref(false);
 
 const settingForm = useForm({
+    academic_year_id: props.setting?.academic_year_id ?? '',
     title:              props.setting?.title ?? '',
     description:        props.setting?.description ?? '',
     requirements:       props.setting?.requirements ?? '',
@@ -138,6 +140,7 @@ const statusLabel = {
                                     {{ setting.is_open ? 'Dibuka' : 'Ditutup' }}
                                 </span>
                                 <h2 class="mt-2 text-lg font-extrabold text-slate-900">{{ setting.title }}</h2>
+                                <p v-if="!setting.academic_year_id" class="text-sm text-amber-700">Pilih tahun ajaran masuk di Edit Pengaturan agar pendaftar dapat diproses menjadi siswa.</p>
                             </div>
                         </div>
                         <div class="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
@@ -304,6 +307,20 @@ const statusLabel = {
             </div>
             <form @submit.prevent="saveSetting" class="max-h-[75vh] overflow-y-auto">
                 <div class="space-y-4 p-6">
+                    <div>
+                        <label for="ppdb-year" class="text-sm font-semibold text-slate-700">Tahun ajaran masuk</label>
+                        <select id="ppdb-year" v-model="settingForm.academic_year_id" required class="mt-1 w-full rounded-xl border-slate-200 text-sm">
+                            <option disabled value="">Pilih tahun ajaran</option>
+                            <option v-for="year in academicYears" :key="year.id" :value="year.id">{{ year.name }}</option>
+                        </select>
+                        <p class="mt-1 text-xs text-slate-500">
+                            {{ setting?.academic_year_id ? 'Memilih tahun lain membuka periode PPDB baru dengan daftar pendaftar tersendiri.' : 'Pilih tahun masuk untuk seluruh pendaftar pada periode ini. Jika belum tersedia, tambahkan dahulu di Tahun Ajaran.' }}
+                        </p>
+                        <p v-if="academicYears.some(year => year.id == settingForm.academic_year_id && year.status === 'active')" class="mt-1 text-xs text-amber-700">
+                            Tahun ini sudah aktif. Saat disimpan, pendaftar yang telah diterima untuk tahun ini akan diproses menjadi siswa.
+                        </p>
+                        <p v-if="settingForm.errors.academic_year_id" class="text-xs text-red-600">{{ settingForm.errors.academic_year_id }}</p>
+                    </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-semibold text-slate-700">Judul PPDB <span class="text-red-500">*</span></label>
                         <input v-model="settingForm.title" type="text" placeholder="misal: PPDB Tahun Ajaran 2025/2026"

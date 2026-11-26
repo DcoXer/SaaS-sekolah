@@ -8,8 +8,19 @@ class StorePpdbRegistrationRequest extends FormRequest
 {
     public function authorize(): bool { return true; }
 
+    public static function birthDateLimits(): array
+    {
+        $today = today()->toImmutable();
+
+        return [
+            'min' => $today->subYears(12)->addDay()->toDateString(),
+            'max' => $today->subYears(5)->subDay()->toDateString(),
+        ];
+    }
+
     public function rules(): array
     {
+        $limits = self::birthDateLimits();
         return [
             // Data siswa
             'full_name'       => 'required|string|max:255',
@@ -19,8 +30,8 @@ class StorePpdbRegistrationRequest extends FormRequest
             'birth_date'      => [
                 'required', 'date',
                 // Usia minimal 5 tahun (masuk SD) dan maksimal 12 tahun
-                'before:' . now()->subYears(5)->toDateString(),
-                'after:'  . now()->subYears(12)->toDateString(),
+                'before_or_equal:' . $limits['max'],
+                'after_or_equal:' . $limits['min'],
             ],
             'gender'          => 'required|in:male,female',
             'religion'        => 'nullable|string|max:50',
@@ -86,8 +97,8 @@ class StorePpdbRegistrationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'birth_date.before' => 'Calon siswa harus berusia minimal 5 tahun pada saat pendaftaran.',
-            'birth_date.after'  => 'Calon siswa tidak boleh berusia lebih dari 12 tahun pada saat pendaftaran.',
+            'birth_date.before_or_equal' => 'Tanggal lahir melewati batas usia termuda untuk pendaftaran.',
+            'birth_date.after_or_equal'  => 'Tanggal lahir melewati batas usia tertua untuk pendaftaran.',
         ];
     }
 }

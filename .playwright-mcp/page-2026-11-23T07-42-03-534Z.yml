@@ -1,0 +1,83 @@
+- generic [ref=e4]:
+  - generic [ref=e6]:
+    - generic [ref=e7]:
+      - generic [ref=e8]: 0335-771234
+      - generic [ref=e11]: mi.darulhasan@gmail.com
+    - generic [ref=e14]: "NPSN: 69886372"
+  - banner [ref=e15]:
+    - generic [ref=e16]:
+      - link [ref=e17] [cursor=pointer]:
+        - /url: http://school-management.test/
+        - img "Logo" [ref=e18]
+        - generic [ref=e19]:
+          - paragraph [ref=e20]: MI Darul Hasan
+          - paragraph [ref=e21]: Berilmu, Berakhlak, Berprestasi
+      - navigation [ref=e22]:
+        - link "Beranda" [ref=e23] [cursor=pointer]:
+          - /url: http://school-management.test/
+        - link "Tentang" [ref=e24] [cursor=pointer]:
+          - /url: http://school-management.test/tentang
+        - link "Ekskul" [ref=e25] [cursor=pointer]:
+          - /url: http://school-management.test/ekskul
+        - link "Galeri" [ref=e26] [cursor=pointer]:
+          - /url: http://school-management.test/galeri
+        - link "Berita" [ref=e27] [cursor=pointer]:
+          - /url: http://school-management.test/berita
+        - link "Kontak" [ref=e28] [cursor=pointer]:
+          - /url: /#kontak
+      - link "Masuk" [ref=e30] [cursor=pointer]:
+        - /url: http://school-management.test/login
+  - generic [ref=e34]:
+    - navigation [ref=e35]:
+      - link "PPDB" [ref=e36] [cursor=pointer]:
+        - /url: http://school-management.test/ppdb
+      - generic [ref=e39]: Form Pendaftaran
+    - heading "Form Pendaftaran PPDB" [level=1] [ref=e40]
+    - paragraph [ref=e41]: PPDB Tahun Ajaran 2027/2028
+  - generic [ref=e42]:
+    - generic [ref=e43]:
+      - generic [ref=e44]:
+        - generic [ref=e45]: Data Siswa
+        - generic [ref=e51]: Alamat
+        - generic [ref=e57]: Orang Tua
+        - generic [ref=e63]: Kontak & Dok
+        - generic [ref=e69]: Review
+      - paragraph [ref=e74]: Langkah 1 dari 5
+    - generic [ref=e75]:
+      - generic [ref=e76]:
+        - generic [ref=e81]:
+          - heading "Data Calon Siswa" [level=2] [ref=e82]
+          - paragraph [ref=e83]: Isi sesuai dokumen resmi (KK / Akta Lahir)
+        - generic [ref=e84]:
+          - generic [ref=e85]:
+            - generic [ref=e86]: Nama Lengkap *
+            - textbox "Sesuai akta kelahiran" [ref=e87]
+          - generic [ref=e88]:
+            - generic [ref=e89]: NIK Siswa
+            - textbox "16 digit NIK" [ref=e90]
+          - generic [ref=e91]:
+            - generic [ref=e92]: No. Kartu Keluarga *
+            - textbox "16 digit No. KK" [ref=e93]
+          - generic [ref=e94]:
+            - generic [ref=e95]: Tempat Lahir *
+            - textbox "Kota kelahiran" [ref=e96]
+          - generic [ref=e97]:
+            - generic [ref=e98]: Tanggal Lahir *
+            - textbox [ref=e99]
+          - generic [ref=e100]:
+            - generic [ref=e101]: Jenis Kelamin *
+            - button "Jenis Kelamin *" [ref=e103] [cursor=pointer]:
+              - generic [ref=e104]: Pilih jenis kelamin
+          - generic [ref=e107]:
+            - generic [ref=e108]: Agama
+            - button "Agama" [ref=e110] [cursor=pointer]:
+              - generic [ref=e111]: Pilih agama (opsional)
+          - generic [ref=e114]:
+            - generic [ref=e115]: Asal TK / RA
+            - textbox "Nama sekolah asal (opsional)" [ref=e116]
+      - generic [ref=e117]:
+        - link "Kembali" [ref=e118] [cursor=pointer]:
+          - /url: http://school-management.test/ppdb
+        - button "Selanjutnya" [ref=e121] [cursor=pointer]
+  - contentinfo [ref=e124]:
+    - paragraph [ref=e125]: © 2026 MI Darul Hasan

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -20,7 +21,10 @@ class HandleInertiaRequests extends Middleware
      */
     public function version(Request $request): ?string
     {
-        return parent::version($request);
+        // The root Blade template embeds a different Ziggy route list for each role.
+        $role = $request->user()?->getRoleNames()->first() ?? 'guest';
+
+        return parent::version($request).':'.$role;
     }
 
     /**
@@ -34,6 +38,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'csrfToken' => fn () => $request->session()->token(),
             'auth' => [
                 'user' => $user ? [
                     'id'            => $user->id,
@@ -67,6 +72,7 @@ class HandleInertiaRequests extends Middleware
                 $school = \App\Models\SchoolSetting::current();
                 return [
                     'name' => $school?->name ?? config('app.name'),
+                    'logo_url' => $school?->logo ? Storage::disk('public')->url($school->logo) : null,
                 ];
             },
             'primaryColor' => function () {

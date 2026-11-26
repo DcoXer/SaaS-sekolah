@@ -1,6 +1,22 @@
 <?php
 
+$public = [
+    'welcome',
+    'tentang',
+    'galeri',
+    'ekskul',
+    'ekskul.show',
+    'berita.index',
+    'berita.show',
+    'ppdb.index',
+    'ppdb.create',
+    'ppdb.store',
+    'ppdb.check',
+    'login',
+];
+
 $common = [
+    ...$public,
     'logout',
     'profile.*',
     'notifications.*',
@@ -15,23 +31,12 @@ return [
         'guest' => [
             'sanctum.csrf-cookie',
             'pwa.manifest',
-            'welcome',
-            'tentang',
-            'galeri',
-            'ekskul',
-            'ekskul.show',
-            'berita.index',
-            'berita.show',
-            'ppdb.index',
-            'ppdb.create',
-            'ppdb.store',
-            'ppdb.check',
+            ...$public,
             'letters.verify',
             'receipt.verify',
             'honor.verify',
             'report-cards.verify',
             'midtrans.callback',
-            'login',
             'password.request',
             'password.email',
             'password.reset',

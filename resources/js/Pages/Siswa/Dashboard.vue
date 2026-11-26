@@ -54,7 +54,7 @@ const categoryBadge = {
 
         <div class="space-y-5 pb-8">
 
-            <!-- ── Welcome banner ─────────────────────────────────────────── -->
+            <!-- Welcome banner -->
             <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-500 via-teal-500 to-cyan-600 p-6 shadow-lg shadow-primary-200">
                 <div class="pointer-events-none absolute -right-8 -top-8 size-40 rounded-full bg-white/10 blur-2xl" />
                 <div class="pointer-events-none absolute -bottom-6 left-1/2 size-32 rounded-full bg-white/10 blur-xl" />
@@ -69,7 +69,7 @@ const categoryBadge = {
                     </div>
                     <!-- Text -->
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm font-medium text-teal-100">{{ greeting }} 👋</p>
+                        <p class="text-sm font-medium text-teal-100">{{ greeting }},</p>
                         <h2 class="truncate text-xl font-extrabold text-white leading-tight">
                             {{ student?.name ?? user.name }}
                         </h2>
@@ -102,7 +102,7 @@ const categoryBadge = {
                 </div>
             </div>
 
-            <!-- ── Akun belum terhubung ────────────────────────────────────── -->
+            <!-- Akun belum terhubung -->
             <div v-if="!student"
                 class="flex items-start gap-3.5 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
                 <div class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100">
@@ -118,7 +118,7 @@ const categoryBadge = {
 
             <template v-else>
 
-                <!-- ── Quick actions ─────────────────────────────────────────── -->
+                <!-- Quick actions -->
                 <div class="grid grid-cols-3 gap-3">
                     <Link href="/siswa/report-cards"
                         class="group flex flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
@@ -153,7 +153,7 @@ const categoryBadge = {
                     </Link>
                 </div>
 
-                <!-- ── Raport status card ──────────────────────────────────── -->
+                <!-- Raport status card -->
                 <div v-if="reportCardStatus"
                     class="flex items-center gap-4 rounded-2xl border bg-white px-5 py-4 shadow-sm"
                     :class="reportCardStatus.status === 'published' ? 'border-primary-200' : 'border-slate-100'">
@@ -180,7 +180,7 @@ const categoryBadge = {
                     </Link>
                 </div>
 
-                <!-- ── Tagihan banner ─────────────────────────────────────── -->
+                <!-- Tagihan banner -->
                 <div v-if="unpaidInvoices.length > 0"
                     class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-red-500 via-rose-500 to-pink-600 p-5 shadow-lg shadow-rose-200">
                     <div class="pointer-events-none absolute -right-6 -top-6 size-32 rounded-full bg-white/10 blur-xl" />
@@ -215,7 +215,7 @@ const categoryBadge = {
                     </div>
                 </div>
 
-                <!-- ── Semua lunas ─────────────────────────────────────────── -->
+                <!-- Semua lunas -->
                 <div v-else
                     class="flex items-center gap-3.5 rounded-2xl border border-primary-200 bg-primary-50 px-5 py-4 shadow-sm">
                     <div class="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-100">
@@ -229,7 +229,7 @@ const categoryBadge = {
                     </div>
                 </div>
 
-                <!-- ── Berita & Pengumuman ─────────────────────────────────── -->
+                <!-- Berita & Pengumuman -->
                 <div v-if="latestPosts.length > 0" class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
                     <div class="flex items-center justify-between border-b border-slate-50 px-5 py-4">
                         <h3 class="text-sm font-bold text-slate-800">Berita & Pengumuman</h3>

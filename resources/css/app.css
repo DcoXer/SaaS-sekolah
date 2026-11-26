@@ -21,11 +21,15 @@
 html,
 body {
     background-color: rgb(241 245 249); /* slate-100 */
+}
+
+html:not(:has(.portal-layout)),
+body:not(:has(.portal-layout)) {
     scrollbar-width: none; /* Firefox */
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
+html:not(:has(.portal-layout))::-webkit-scrollbar,
+body:not(:has(.portal-layout))::-webkit-scrollbar {
     display: none; /* Chrome, Safari, Edge */
 }
 

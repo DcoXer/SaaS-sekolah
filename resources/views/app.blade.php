@@ -58,13 +58,8 @@
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="{{ $siteName }}">
         <meta name="mobile-web-app-capable" content="yes">
-        @if($logoUrl)
-            <link rel="icon" type="image/png" href="{{ $logoUrl }}">
-            <link rel="apple-touch-icon" href="{{ $logoUrl }}">
-        @else
-            <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
-            <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-        @endif
+        <link rel="icon" data-default-href="/icons/icon-192x192.png" href="{{ $logoUrl ?: '/icons/icon-192x192.png' }}">
+        <link rel="apple-touch-icon" data-default-href="/icons/apple-touch-icon.png" href="{{ $logoUrl ?: '/icons/apple-touch-icon.png' }}">
 
         <!-- JSON-LD: School + WebSite -->
         @php

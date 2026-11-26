@@ -64,8 +64,8 @@ const labelColor = {
 
 <template>
     <Transition
-        enter-active-class="transition-opacity duration-200"
-        leave-active-class="transition-opacity duration-150"
+        enter-active-class="transition-opacity duration-200 motion-reduce:transition-none"
+        leave-active-class="pointer-events-none transition-opacity duration-300 ease-out motion-reduce:transition-none"
         enter-from-class="opacity-0"
         leave-to-class="opacity-0"
     >

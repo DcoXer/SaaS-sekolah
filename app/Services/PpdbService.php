@@ -15,20 +15,30 @@ class PpdbService
 {
     public function getSetting(): ?PpdbSetting
     {
-        return PpdbSetting::latest()->first();
+        return PpdbSetting::latest('id')->first();
     }
 
     public function upsertSetting(array $data): PpdbSetting
     {
-        $setting = PpdbSetting::latest()->first();
+        return DB::transaction(function () use ($data) {
+            $year = AcademicYear::lockForUpdate()->findOrFail($data['academic_year_id']);
+            $setting = PpdbSetting::latest('id')->lockForUpdate()->first();
+            if ($year->isClosed()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['academic_year_id' => 'Tahun ajaran sudah ditutup.']);
+            }
 
-        if ($setting) {
-            $setting->update($data);
-        } else {
-            $setting = PpdbSetting::create($data);
-        }
+            if ($setting && (!$setting->academic_year_id || $setting->academic_year_id == $year->id)) {
+                $setting->update($data);
+            } else {
+                $setting = PpdbSetting::create($data);
+            }
 
-        return $setting;
+            if ($year->isActive()) {
+                app(AcademicYearService::class)->convertAcceptedPpdbToStudents($year->id);
+            }
+
+            return $setting;
+        }, 3);
     }
 
     public function register(PpdbSetting $setting, array $data, array $files): PpdbRegistration
@@ -144,6 +154,11 @@ class PpdbService
         // Fix #2: Enforce kuota dengan lock agar tidak bisa melebihi quota secara concurrent
         DB::transaction(function () use ($reg, $userId) {
             $setting = PpdbSetting::lockForUpdate()->findOrFail($reg->ppdb_setting_id);
+            $year = AcademicYear::lockForUpdate()->find($setting->academic_year_id);
+            $reg = PpdbRegistration::lockForUpdate()->findOrFail($reg->id);
+            if (!in_array($reg->status, ['pending', 'waitlisted']) || $year?->isClosed()) {
+                throw new \RuntimeException('Pendaftar sudah diproses atau tahun ajaran sudah ditutup.');
+            }
 
             $acceptedCount = PpdbRegistration::where('ppdb_setting_id', $setting->id)
                 ->where('status', 'accepted')
@@ -164,7 +179,10 @@ class PpdbService
 
             // Auto-generate invoice uang masuk jika sudah dikonfigurasi
             $this->generateInvoiceForRegistration($reg, $setting);
-        });
+            if ($year?->isActive()) {
+                app(AcademicYearService::class)->convertAcceptedPpdbToStudents($year->id);
+            }
+        }, 3);
     }
 
     private function generateInvoiceForRegistration(PpdbRegistration $reg, PpdbSetting $setting): void

@@ -182,7 +182,7 @@ const quickActions = [
         <div class="space-y-5 pb-8">
 
             <!-- ── Welcome banner ─────────────────────────────────────────── -->
-            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 p-6 shadow-lg shadow-violet-200">
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-green-800 via-green-500 to-green-700 p-6 shadow-lg shadow-violet-200">
                 <!-- Decorative blobs -->
                 <div class="pointer-events-none absolute -right-8 -top-8 size-40 rounded-full bg-white/10 blur-2xl" />
                 <div class="pointer-events-none absolute -bottom-6 left-1/3 size-32 rounded-full bg-white/10 blur-xl" />
@@ -198,7 +198,7 @@ const quickActions = [
                     </div>
                     <!-- Text -->
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm font-medium text-violet-200">{{ greeting }} 👋</p>
+                        <p class="text-sm font-medium text-violet-200">{{ greeting }}</p>
                         <h2 class="truncate text-xl font-extrabold text-white leading-tight">{{ user.name }}</h2>
                         <div class="mt-1.5 flex flex-wrap items-center gap-2">
                             <span class="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm">

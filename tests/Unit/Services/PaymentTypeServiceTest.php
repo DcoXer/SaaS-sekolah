@@ -28,6 +28,16 @@ class PaymentTypeServiceTest extends TestCase
         ]);
     }
 
+    public function test_monthly_spp_can_recover_missing_invoices_without_duplicating_types(): void
+    {
+        $first = $this->service->generateMonthlySpp($this->academicYear, 150000);
+        $second = $this->service->generateMonthlySpp($this->academicYear, 150000);
+
+        $this->assertCount(12, $first);
+        $this->assertSame($first->modelKeys(), $second->modelKeys());
+        $this->assertDatabaseCount('payment_types', 12);
+    }
+
     public function test_can_create_payment_type(): void
     {
         $paymentType = $this->service->create([

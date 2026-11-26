@@ -2,7 +2,10 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import JsonLd from '@/Components/JsonLd.vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
+
+defineOptions({ layout: PublicLayout });
 
 const props = defineProps({
     canLogin:         { type: Boolean, default: true },
@@ -20,19 +23,11 @@ const props = defineProps({
 // ── smooth scroll helper (dipakai di hero CTA)
 
 // ── hero slideshow
-const PLACEHOLDER_SLIDES = [
-    { url: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1600&q=80', caption: 'Lingkungan Belajar Kondusif' },
-    { url: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=1600&q=80', caption: 'Pendidikan Berkualitas' },
-    { url: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=1600&q=80', caption: 'Generasi Berprestasi' },
-    { url: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=1600&q=80', caption: 'Belajar dengan Semangat' },
-];
-
-const heroSlides = computed(() => {
-    const photos = props.galleries.filter(g => g.type === 'photo' && g.file_url);
-    if (photos.length >= 2) return photos.map(p => ({ url: p.file_url, caption: p.caption ?? '' }));
-    if (props.heroPhotos.length > 0) return props.heroPhotos.map(url => ({ url, caption: '' }));
-    return PLACEHOLDER_SLIDES;
-});
+const galleryPhotos = computed(() => props.galleries.filter(photo => photo.type === 'photo' && photo.file_url));
+const aboutPhoto = computed(() => props.school?.about_photo || galleryPhotos.value[0]?.file_url);
+const heroSlides = computed(() => props.heroPhotos.length
+    ? props.heroPhotos.map(url => ({ url, caption: '' }))
+    : galleryPhotos.value.map(photo => ({ url: photo.file_url, caption: photo.caption ?? '' })));
 
 const currentSlide  = ref(0);
 const transitioning = ref(false);
@@ -50,7 +45,7 @@ const prev = () => goTo(currentSlide.value - 1);
 
 const resetTimer = () => {
     clearInterval(timer);
-    timer = setInterval(next, 5000);
+    if (heroSlides.value.length > 1) timer = setInterval(next, 5000);
 };
 
 const scrollTo = (id) => {
@@ -128,7 +123,7 @@ const jsonLd = computed(() => ({
         />
 
         <!-- Hero Section -->
-        <section id="beranda" class="relative flex h-screen min-h-[600px] flex-col overflow-hidden">
+        <section id="beranda" class="bg-primary-900 relative flex h-screen min-h-[600px] flex-col overflow-hidden">
 
             <!-- Slide backgrounds (cross-fade) -->
             <div class="absolute inset-0">
@@ -161,9 +156,9 @@ const jsonLd = computed(() => ({
                 </div>
 
                 <!-- Badge -->
-                <div v-reveal="{ delay: 100 }" class="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-amber-400/10 px-4 py-1.5 backdrop-blur-sm">
+                <div v-if="school?.profile_badge" v-reveal="{ delay: 100 }" class="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-amber-400/10 px-4 py-1.5 backdrop-blur-sm">
                     <span class="size-1.5 animate-pulse rounded-full bg-amber-400"/>
-                    <span class="text-xs font-semibold tracking-wide text-amber-300">Madrasah Ibtidaiyah · Terakreditasi A</span>
+                    <span class="text-xs font-semibold tracking-wide text-amber-300">{{ school.profile_badge }}</span>
                 </div>
 
                 <!-- School name -->
@@ -207,19 +202,19 @@ const jsonLd = computed(() => ({
                 </div>
 
                 <!-- Dots + arrows -->
-                <div v-reveal="{ delay: 500 }" class="mt-10 flex items-center gap-4">
-                    <button @click="prev" class="flex size-8 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/25">
+                <div v-if="heroSlides.length > 1" v-reveal="{ delay: 500 }" class="mt-10 flex items-center gap-4">
+                    <button aria-label="Foto sebelumnya" @click="prev" class="flex size-8 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/25">
                         <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
                     </button>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-4">
                         <button
                             v-for="(_, i) in heroSlides" :key="i"
-                            @click="goTo(i)"
+                            :aria-label="`Tampilkan foto ${i + 1}`" :aria-current="i === currentSlide ? 'true' : undefined" @click="goTo(i)"
                             :class="i === currentSlide ? 'w-6 bg-white' : 'w-2 bg-white/40 hover:bg-white/60'"
-                            class="h-2 rounded-full transition-all duration-300"
+                            class="relative h-2 rounded-full transition-all duration-300 before:absolute before:-inset-y-3 before:-inset-x-1"
                         />
                     </div>
-                    <button @click="next" class="flex size-8 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/25">
+                    <button aria-label="Foto berikutnya" @click="next" class="flex size-8 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/25">
                         <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
                     </button>
                 </div>
@@ -315,7 +310,7 @@ const jsonLd = computed(() => ({
                                 </div>
                                 <div>
                                     <p class="text-xs font-bold uppercase tracking-widest text-amber-600">Misi</p>
-                                    <p class="mt-1 text-sm leading-relaxed text-slate-700">Membimbing siswa berprestasi secara akademik dan berkarakter mulia</p>
+                                    <p class="mt-1 text-sm leading-relaxed text-slate-700">{{ school.mission }}</p>
                                 </div>
                             </div>
                             <div v-if="school?.principal_name" class="group flex items-start gap-4">
@@ -342,8 +337,8 @@ const jsonLd = computed(() => ({
                         <div class="relative overflow-hidden rounded-3xl bg-slate-100 shadow-xl" style="aspect-ratio: 4/5;">
                             <!-- Foto dari galeri (prioritas foto, bukan video) -->
                             <img
-                                v-if="galleries.find(g => g.type === 'photo' && g.file_url)"
-                                :src="galleries.find(g => g.type === 'photo' && g.file_url).file_url"
+                                v-if="aboutPhoto"
+                                :src="aboutPhoto"
                                 alt="Foto Sekolah"
                                 class="size-full object-cover"
                             />

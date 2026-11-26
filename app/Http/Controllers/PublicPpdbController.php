@@ -6,6 +6,7 @@ use App\Http\Requests\StorePpdbRegistrationRequest;
 use App\Models\PpdbRegistration;
 use App\Models\SchoolSetting;
 use App\Services\PpdbService;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -16,12 +17,11 @@ class PublicPpdbController extends Controller
     public function index(): Response
     {
         $setting = $this->service->getSetting();
-        $school  = SchoolSetting::first();
         $stats   = $setting ? $this->service->getStats($setting) : null;
 
         return Inertia::render('Ppdb', [
             'setting'        => $setting,
-            'school'         => $school,
+            'school'         => $this->publicSchool(),
             'stats'          => $stats,
             'serverDate'     => now()->toDateString(),
             'canLogin'       => true,
@@ -33,11 +33,11 @@ class PublicPpdbController extends Controller
     public function create(): Response
     {
         $setting = $this->service->getSetting();
-        $school  = SchoolSetting::first();
 
         return Inertia::render('PpdbDaftar', [
+            'birthDateLimits' => StorePpdbRegistrationRequest::birthDateLimits(),
             'setting'        => $setting,
-            'school'         => $school,
+            'school'         => $this->publicSchool(),
             'serverDate'     => now()->toDateString(),
             'canLogin'       => true,
             'isLoggedIn'     => auth()->check(),
@@ -102,18 +102,28 @@ class PublicPpdbController extends Controller
             }
         }
 
-        $school = SchoolSetting::first();
-
         return Inertia::render('PpdbCheck', [
             'result'         => $result,
             'invoice'        => $invoice,
             'error'          => $error,
             'number'         => $number,
-            'school'         => $school,
+            'school'         => $this->publicSchool(),
             'canLogin'       => true,
             'isLoggedIn'     => auth()->check(),
             'dashboardRoute' => auth()->check() ? $this->dashboardRoute() : null,
         ]);
+    }
+
+    private function publicSchool(): ?array
+    {
+        $school = SchoolSetting::first();
+        if (!$school) {
+            return null;
+        }
+
+        return $school->only(['name', 'tagline', 'phone', 'email', 'npsn']) + [
+            'logo' => $school->logo ? Storage::disk('public')->url($school->logo) : null,
+        ];
     }
 
     private function dashboardRoute(): string

@@ -1,10 +1,9 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
-import FilterSelect from '@/Components/FilterSelect.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-const INPUT_CLS = 'w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-300 outline-none transition-[border-color,box-shadow] focus:border-primary-400 focus:ring-2 focus:ring-primary-400/20';
+const INPUT_CLS = 'w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 outline-none transition-[border-color,box-shadow] focus:border-primary-400 focus:ring-2 focus:ring-primary-400/20';
 
 const form = useForm({
     nisn:         '',
@@ -63,216 +62,195 @@ const submit = () => {
             </div>
         </template>
 
-        <div class="mx-auto max-w-2xl space-y-6">
-
-            <!-- Page heading -->
+        <div class="w-full max-w-6xl space-y-4">
             <div>
-                <h2 class="text-balance text-lg font-bold text-slate-900">Tambah Siswa</h2>
-                <p class="text-pretty text-sm text-slate-500">Isi data siswa dan akun wali murid di bawah ini.</p>
+                <h2 class="text-lg font-bold text-slate-900">Tambah Siswa</h2>
+                <p class="text-sm text-slate-500">Daftarkan siswa dan lengkapi data wali murid.</p>
             </div>
 
-            <form @submit.prevent="submit" class="space-y-6">
-
-                <!-- ── Kartu: Data Siswa ──────────────────────────────────────── -->
-                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="border-b border-slate-100 px-6 py-4">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Data Siswa</p>
-                    </div>
-                    <div class="space-y-4 px-6 py-5">
-
-                        <!-- NISN + NIS -->
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <form @submit.prevent="submit" class="space-y-4">
+                <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                    <section class="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm">
+                        <div class="border-b border-slate-100 px-4 py-4 sm:px-5">
+                            <h3 class="text-sm font-bold text-slate-800">Data Siswa</h3>
+                        </div>
+                        <div class="space-y-4 p-4 sm:p-5">
                             <div>
-                                <label for="nisn" class="mb-1.5 block text-xs font-semibold text-slate-600">
-                                    NISN <span class="font-normal text-slate-400">(opsional)</span>
+                                <label for="name" class="mb-1.5 block text-xs font-semibold text-slate-600">
+                                    Nama Lengkap <span class="text-red-500">*</span>
                                 </label>
                                 <input
-                                    id="nisn"
-                                    v-model="form.nisn"
+                                    id="name"
+                                    v-model="form.name"
                                     type="text"
-                                    placeholder="Nomor Induk Siswa Nasional"
-                                    :class="[INPUT_CLS, form.errors.nisn ? '!border-red-400' : '']"
+                                    placeholder="Nama lengkap siswa"
+                                    :class="[INPUT_CLS, form.errors.name ? '!border-red-400' : '']"
                                 />
-                                <p v-if="form.errors.nisn" class="mt-1 text-xs text-red-500">{{ form.errors.nisn }}</p>
+                                <p v-if="form.errors.name" class="mt-1 text-xs text-red-500">{{ form.errors.name }}</p>
                             </div>
-                            <div>
-                                <label for="nis" class="mb-1.5 block text-xs font-semibold text-slate-600">
-                                    NIS <span class="font-normal text-slate-400">(opsional)</span>
-                                </label>
-                                <input
-                                    id="nis"
-                                    v-model="form.nis"
-                                    type="text"
-                                    placeholder="Nomor Induk Siswa internal"
-                                    :class="[INPUT_CLS, form.errors.nis ? '!border-red-400' : '']"
-                                />
-                                <p v-if="form.errors.nis" class="mt-1 text-xs text-red-500">{{ form.errors.nis }}</p>
-                            </div>
-                        </div>
-
-                        <!-- Nama Lengkap -->
-                        <div>
-                            <label for="name" class="mb-1.5 block text-xs font-semibold text-slate-600">
-                                Nama Lengkap <span class="text-red-500">*</span>
-                            </label>
-                            <input
-                                id="name"
-                                v-model="form.name"
-                                type="text"
-                                placeholder="Nama lengkap siswa"
-                                :class="[INPUT_CLS, form.errors.name ? '!border-red-400' : '']"
-                            />
-                            <p v-if="form.errors.name" class="mt-1 text-xs text-red-500">{{ form.errors.name }}</p>
-                        </div>
-
-                        <!-- Jenis Kelamin + Tingkat Kelas -->
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                                <label class="mb-1.5 block text-xs font-semibold text-slate-600">
-                                    Jenis Kelamin <span class="text-red-500">*</span>
-                                </label>
-                                <FilterSelect
-                                    v-model="form.gender"
-                                    :options="genderOptions"
-                                    block
-                                    :has-error="!!form.errors.gender"
-                                />
-                                <p v-if="form.errors.gender" class="mt-1 text-xs text-red-500">{{ form.errors.gender }}</p>
-                            </div>
-                            <div>
-                                <label class="mb-1.5 block text-xs font-semibold text-slate-600">
-                                    Tingkat Kelas <span class="text-red-500">*</span>
-                                </label>
-                                <FilterSelect
-                                    v-model="form.grade"
-                                    :options="gradeOptions"
-                                    block
-                                    :has-error="!!form.errors.grade"
-                                />
-                                <p v-if="form.errors.grade" class="mt-1 text-xs text-red-500">{{ form.errors.grade }}</p>
-                            </div>
-                        </div>
-
-                        <!-- Tanggal Lahir -->
-                        <div>
-                            <label for="birth_date" class="mb-1.5 block text-xs font-semibold text-slate-600">
-                                Tanggal Lahir <span class="text-red-500">*</span>
-                            </label>
-                            <input
-                                id="birth_date"
-                                v-model="form.birth_date"
-                                type="date"
-                                :class="[INPUT_CLS, form.errors.birth_date ? '!border-red-400' : '']"
-                            />
-                            <p v-if="form.errors.birth_date" class="mt-1 text-xs text-red-500">{{ form.errors.birth_date }}</p>
-                        </div>
-
-                        <!-- Alamat -->
-                        <div>
-                            <label for="address" class="mb-1.5 block text-xs font-semibold text-slate-600">
-                                Alamat <span class="font-normal text-slate-400">(opsional)</span>
-                            </label>
-                            <textarea
-                                id="address"
-                                v-model="form.address"
-                                rows="3"
-                                placeholder="Alamat lengkap siswa"
-                                :class="[INPUT_CLS, 'resize-none', form.errors.address ? '!border-red-400' : '']"
-                            />
-                            <p v-if="form.errors.address" class="mt-1 text-xs text-red-500">{{ form.errors.address }}</p>
-                        </div>
-
-                    </div>
-                </div>
-
-                <!-- ── Kartu: Akun Wali Murid ─────────────────────────────────── -->
-                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="border-b border-slate-100 px-6 py-4">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Akun Wali Murid</p>
-                        <p class="mt-0.5 text-xs text-slate-400">Isi email dan password untuk membuat akun login wali murid.</p>
-                    </div>
-                    <div class="space-y-4 px-6 py-5">
-
-                        <!-- Nama Wali + No. HP -->
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                                <label for="parent_name" class="mb-1.5 block text-xs font-semibold text-slate-600">
-                                    Nama Wali Murid <span class="font-normal text-slate-400">(opsional)</span>
-                                </label>
-                                <input
-                                    id="parent_name"
-                                    v-model="form.parent_name"
-                                    type="text"
-                                    placeholder="Nama orang tua/wali"
-                                    :class="[INPUT_CLS, form.errors.parent_name ? '!border-red-400' : '']"
-                                />
-                                <p v-if="form.errors.parent_name" class="mt-1 text-xs text-red-500">{{ form.errors.parent_name }}</p>
-                            </div>
-                            <div>
-                                <label for="parent_phone" class="mb-1.5 block text-xs font-semibold text-slate-600">
-                                    No. HP Wali <span class="font-normal text-slate-400">(opsional)</span>
-                                </label>
-                                <input
-                                    id="parent_phone"
-                                    v-model="form.parent_phone"
-                                    type="text"
-                                    placeholder="08xxxxxxxxxx"
-                                    :class="[INPUT_CLS, form.errors.parent_phone ? '!border-red-400' : '']"
-                                />
-                                <p v-if="form.errors.parent_phone" class="mt-1 text-xs text-red-500">{{ form.errors.parent_phone }}</p>
-                            </div>
-                        </div>
-
-                        <!-- Email + Password -->
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                                <div class="mb-1.5 flex items-center justify-between">
-                                    <label for="email" class="text-xs font-semibold text-slate-600">
-                                        Email Login <span class="text-red-500">*</span>
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label for="nisn" class="mb-1.5 block text-xs font-semibold text-slate-600">
+                                        NISN <span class="font-normal text-slate-400">(opsional)</span>
                                     </label>
-                                    <button type="button" @click="generateEmail" class="text-xs font-medium text-amber-600 hover:text-amber-700 underline cursor-pointer">
-                                        ⚡ Generate
-                                    </button>
+                                    <input
+                                        id="nisn"
+                                        v-model="form.nisn"
+                                        type="text"
+                                        placeholder="Nomor Induk Siswa Nasional"
+                                        :class="[INPUT_CLS, form.errors.nisn ? '!border-red-400' : '']"
+                                    />
+                                    <p v-if="form.errors.nisn" class="mt-1 text-xs text-red-500">{{ form.errors.nisn }}</p>
                                 </div>
-                                <input
-                                    id="email"
-                                    v-model="form.email"
-                                    type="email"
-                                    placeholder="email@contoh.com"
-                                    autocomplete="off"
-                                    :class="[INPUT_CLS, form.errors.email ? '!border-red-400' : '']"
-                                />
-                                <p v-if="form.errors.email" class="mt-1 text-xs text-red-500">{{ form.errors.email }}</p>
-                            </div>
-                            <div>
-                                <div class="mb-1.5 flex items-center justify-between">
-                                    <label for="password" class="text-xs font-semibold text-slate-600">
-                                        Password <span class="text-red-500">*</span>
+                                <div>
+                                    <label for="nis" class="mb-1.5 block text-xs font-semibold text-slate-600">
+                                        NIS <span class="font-normal text-slate-400">(opsional)</span>
                                     </label>
-                                    <button type="button" @click="generatePassword" class="text-xs font-medium text-amber-600 hover:text-amber-700 underline cursor-pointer">
-                                        ⚡ Generate
-                                    </button>
+                                    <input
+                                        id="nis"
+                                        v-model="form.nis"
+                                        type="text"
+                                        placeholder="Nomor Induk Siswa internal"
+                                        :class="[INPUT_CLS, form.errors.nis ? '!border-red-400' : '']"
+                                    />
+                                    <p v-if="form.errors.nis" class="mt-1 text-xs text-red-500">{{ form.errors.nis }}</p>
                                 </div>
+                            </div>
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label for="gender" class="mb-1.5 block text-xs font-semibold text-slate-600">
+                                        Jenis Kelamin <span class="text-red-500">*</span>
+                                    </label>
+                                    <select id="gender" v-model="form.gender" :class="[INPUT_CLS, form.errors.gender && '!border-red-400']">
+                                        <option disabled value="">Pilih jenis kelamin</option>
+                                        <option v-for="opt in genderOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                                    </select>
+                                    <p v-if="form.errors.gender" class="mt-1 text-xs text-red-500">{{ form.errors.gender }}</p>
+                                </div>
+                                <div>
+                                    <label for="grade" class="mb-1.5 block text-xs font-semibold text-slate-600">
+                                        Tingkat Kelas <span class="text-red-500">*</span>
+                                    </label>
+                                    <select id="grade" v-model="form.grade" :class="[INPUT_CLS, form.errors.grade && '!border-red-400']">
+                                        <option disabled value="">Pilih tingkat kelas</option>
+                                        <option v-for="opt in gradeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                                    </select>
+                                    <p v-if="form.errors.grade" class="mt-1 text-xs text-red-500">{{ form.errors.grade }}</p>
+                                </div>
+                            </div>
+
+                            <!-- Tanggal Lahir -->
+                            <div>
+                                <label for="birth_date" class="mb-1.5 block text-xs font-semibold text-slate-600">
+                                    Tanggal Lahir
+                                </label>
                                 <input
-                                    id="password"
-                                    v-model="form.password"
-                                    :type="showPassword ? 'text' : 'password'"
-                                    placeholder="Min. 8 karakter"
-                                    autocomplete="new-password"
-                                    :class="[INPUT_CLS, form.errors.password ? '!border-red-400' : '']"
+                                    id="birth_date"
+                                    v-model="form.birth_date"
+                                    type="date"
+                                    :class="[INPUT_CLS, form.errors.birth_date ? '!border-red-400' : '']"
                                 />
-                                <p v-if="form.errors.password" class="mt-1 text-xs text-red-500">{{ form.errors.password }}</p>
+                                <p v-if="form.errors.birth_date" class="mt-1 text-xs text-red-500">{{ form.errors.birth_date }}</p>
+                            </div>
+
+                            <!-- Alamat -->
+                            <div>
+                                <label for="address" class="mb-1.5 block text-xs font-semibold text-slate-600">
+                                    Alamat <span class="font-normal text-slate-400">(opsional)</span>
+                                </label>
+                                <textarea
+                                    id="address"
+                                    v-model="form.address"
+                                    rows="3"
+                                    placeholder="Alamat lengkap siswa"
+                                    :class="[INPUT_CLS, 'resize-none', form.errors.address ? '!border-red-400' : '']"
+                                />
+                                <p v-if="form.errors.address" class="mt-1 text-xs text-red-500">{{ form.errors.address }}</p>
                             </div>
                         </div>
-
-                    </div>
+                    </section>
+                    <section class="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm">
+                        <div class="border-b border-slate-100 px-4 py-4 sm:px-5">
+                            <h3 class="text-sm font-bold text-slate-800">Wali Murid</h3>
+                            <p class="mt-1 text-xs text-slate-500">Untuk membuat akun wali, isi nama wali, email, dan password.</p>
+                        </div>
+                        <div class="space-y-4 p-4 sm:p-5">
+                            <div class="space-y-4">
+                                <div>
+                                    <label for="parent_name" class="mb-1.5 block text-xs font-semibold text-slate-600">
+                                        Nama Wali Murid <span v-if="form.email" class="text-red-500">*</span>
+                                    </label>
+                                    <input
+                                        id="parent_name"
+                                        :required="!!form.email"
+                                        v-model="form.parent_name"
+                                        type="text"
+                                        placeholder="Nama orang tua/wali"
+                                        :class="[INPUT_CLS, form.errors.parent_name ? '!border-red-400' : '']"
+                                    />
+                                    <p v-if="form.errors.parent_name" class="mt-1 text-xs text-red-500">{{ form.errors.parent_name }}</p>
+                                </div>
+                                <div>
+                                    <label for="parent_phone" class="mb-1.5 block text-xs font-semibold text-slate-600">
+                                        No. HP Wali <span class="font-normal text-slate-400">(opsional)</span>
+                                    </label>
+                                    <input
+                                        id="parent_phone"
+                                        v-model="form.parent_phone"
+                                        type="text"
+                                        placeholder="08xxxxxxxxxx"
+                                        :class="[INPUT_CLS, form.errors.parent_phone ? '!border-red-400' : '']"
+                                    />
+                                    <p v-if="form.errors.parent_phone" class="mt-1 text-xs text-red-500">{{ form.errors.parent_phone }}</p>
+                                </div>
+                            </div>
+                            <div class="space-y-4">
+                                <div>
+                                    <div class="mb-1.5 flex items-center justify-between">
+                                        <label for="email" class="text-xs font-semibold text-slate-600">
+                                            Email Login
+                                        </label>
+                                        <button type="button" @click="generateEmail" class="rounded-md bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-700 hover:bg-primary-100">
+                                            Buat otomatis
+                                        </button>
+                                    </div>
+                                    <input
+                                        id="email"
+                                        v-model="form.email"
+                                        type="email"
+                                        placeholder="email@contoh.com"
+                                        autocomplete="off"
+                                        :class="[INPUT_CLS, form.errors.email ? '!border-red-400' : '']"
+                                    />
+                                    <p v-if="form.errors.email" class="mt-1 text-xs text-red-500">{{ form.errors.email }}</p>
+                                </div>
+                                <div>
+                                    <div class="mb-1.5 flex items-center justify-between">
+                                        <label for="password" class="text-xs font-semibold text-slate-600">
+                                            Password
+                                        </label>
+                                        <button type="button" @click="generatePassword" class="rounded-md bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-700 hover:bg-primary-100">
+                                            Buat otomatis
+                                        </button>
+                                    </div>
+                                    <input
+                                        id="password"
+                                        v-model="form.password"
+                                        :type="showPassword ? 'text' : 'password'"
+                                        placeholder="Min. 8 karakter"
+                                        autocomplete="new-password"
+                                        :class="[INPUT_CLS, form.errors.password ? '!border-red-400' : '']"
+                                    />
+                                    <p v-if="form.errors.password" class="mt-1 text-xs text-red-500">{{ form.errors.password }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
                 </div>
-
-                <!-- ── Tombol Aksi ─────────────────────────────────────────────── -->
-                <div class="flex items-center justify-end gap-3">
+                <div class="flex items-center justify-end gap-2">
                     <Link
                         :href="route('operator.students.index')"
-                        class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-[background-color] duration-150 hover:bg-slate-100"
+                        class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition-[background-color] duration-150 hover:bg-slate-100"
                     >
                         Batal
                     </Link>
@@ -284,12 +262,10 @@ const submit = () => {
                         <svg v-if="form.processing" class="size-4 animate-spin" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                         </svg>
-                        {{ form.processing ? 'Menyimpan...' : 'Simpan' }}
+                        {{ form.processing ? 'Menyimpan...' : 'Simpan Siswa' }}
                     </button>
                 </div>
-
             </form>
-
         </div>
     </AppLayout>
 </template>

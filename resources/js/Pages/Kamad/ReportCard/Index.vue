@@ -5,6 +5,7 @@ import { Head, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 
 const props = defineProps({
+    cards: Array,
     classrooms:      { type: Array,  required: true },
     activeYear:      { type: Object, default: null },
     reportCardStats: { type: Object, default: () => ({}) },
@@ -148,7 +149,10 @@ const confirmApproveAll = () => {
                     <div class="sm:hidden space-y-2">
                         <div v-for="classroom in rooms" :key="classroom.id" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                             <div class="p-4">
-                                <p class="text-sm font-semibold text-slate-800">{{ classroom.name }}</p>
+                                <p class="text-sm font-semibold text-slate-800">{{ classroom.name }}</p><details v-if="cards.some(c => c.classroom_id === classroom.id && c.semester === semester)" class="mt-2">
+                                    <summary class="cursor-pointer">Tinjau rapor siswa</summary>
+                                    <a v-for="card in cards.filter(c => c.classroom_id === classroom.id && c.semester === semester)" :key="card.id" :href="route('kamad.report-cards.review', card.id)" class="block py-1 text-primary-700">{{ card.student.name }}</a>
+                                </details>
                                 <p class="mt-0.5 text-xs text-slate-500">Wali: {{ classroom.homeroom_teacher?.user?.name ?? '—' }}</p>
                                 <div class="mt-2 flex flex-wrap items-center gap-1.5">
                                     <template v-if="getStats(classroom.id).total === 0">
@@ -193,7 +197,10 @@ const confirmApproveAll = () => {
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 <tr v-for="classroom in rooms" :key="classroom.id" class="transition-[background-color] duration-150 hover:bg-slate-50">
-                                    <td class="px-5 py-4"><span class="text-sm font-semibold text-slate-800">{{ classroom.name }}</span></td>
+                                    <td class="px-5 py-4"><span class="text-sm font-semibold text-slate-800">{{ classroom.name }}</span><details v-if="cards.some(c => c.classroom_id === classroom.id && c.semester === semester)" class="mt-2">
+                                    <summary class="cursor-pointer">Tinjau rapor siswa</summary>
+                                    <a v-for="card in cards.filter(c => c.classroom_id === classroom.id && c.semester === semester)" :key="card.id" :href="route('kamad.report-cards.review', card.id)" class="block py-1 text-primary-700">{{ card.student.name }}</a>
+                                </details></td>
                                     <td class="px-5 py-4"><span class="text-sm text-slate-600">{{ classroom.homeroom_teacher?.user?.name ?? '—' }}</span></td>
                                     <td class="px-5 py-4">
                                         <template v-if="getStats(classroom.id).total === 0">

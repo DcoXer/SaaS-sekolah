@@ -21,10 +21,10 @@ class SecurityHeaders
             "default-src 'self'; " .
             "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.sandbox.midtrans.com https://app.midtrans.com; " .
             "style-src 'self' 'unsafe-inline'; " .
-            "img-src 'self' data: blob:; " .
+            "img-src 'self' data: blob: https://img.youtube.com; " .
             "font-src 'self' data:; " .
-            "connect-src 'self'; " .
-            "frame-src https://app.sandbox.midtrans.com https://app.midtrans.com; " .
+            "connect-src 'self' https://www.emsifa.com; " .
+            "frame-src https://www.youtube.com https://app.sandbox.midtrans.com https://app.midtrans.com; " .
             "object-src 'none'; " .
             "base-uri 'self';"
         );

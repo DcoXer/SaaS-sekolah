@@ -1,5 +1,5 @@
 <script setup>
-import { Head, useForm, router } from '@inertiajs/vue3';
+import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Modal from '@/Components/Modal.vue';
@@ -24,8 +24,8 @@ const statusColor = {
     paid:    'bg-primary-100 text-primary-700 ring-1 ring-primary-200',
 };
 const statusLabel = {
-    unpaid:  'Belum Bayar',
-    partial: 'Kurang Bayar',
+    unpaid:  'Belum dibayar',
+    partial: 'Dibayar sebagian',
     paid:    'Lunas',
 };
 
@@ -38,7 +38,17 @@ const applyFilter = () => {
 };
 
 // ── Catat Pembayaran ────────────────────────────────────────────────────────
+const historyUrl = (id) => route('keuangan.ppdb-invoices.history', {
+    invoice: id,
+    _query: { ...props.filters, page: props.invoices.current_page > 1 ? props.invoices.current_page : undefined },
+});
 const payTarget = ref(null);
+
+const clearFilters = () => {
+    search.value = '';
+    status.value = '';
+    applyFilter();
+};
 
 const payForm = useForm({
     amount:     '',
@@ -48,7 +58,7 @@ const payForm = useForm({
 
 const openPay = (inv) => {
     payTarget.value    = inv;
-    payForm.amount     = inv.remaining_amount ?? inv.amount;
+    payForm.amount     = '';
     payForm.note       = '';
     payForm.proof_file = null;
     payForm.clearErrors();
@@ -96,7 +106,7 @@ const submitPay = () => {
                         </div>
                         <div>
                             <h1 class="text-xl font-bold text-white">Tagihan PPDB</h1>
-                            <p class="mt-0.5 text-sm text-primary-100">Uang masuk pendaftar yang telah diterima</p>
+                            <p class="mt-0.5 text-sm text-primary-100">Cari pendaftar, lalu catat uang masuk yang diterima.</p>
                         </div>
                     </div>
                 </div>
@@ -108,7 +118,7 @@ const submitPay = () => {
                     <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
                     </svg>
-                    <input v-model="search" type="search" placeholder="Cari nama, no. daftar, telepon..."
+                    <input v-model="search" type="search" aria-label="Cari pendaftar" placeholder="Cari nama, no. daftar, telepon..."
                         class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none transition-[border-color,box-shadow] focus:border-primary-400 focus:bg-white focus:ring-2 focus:ring-primary-400/20"
                         @keyup.enter="applyFilter"/>
                 </div>
@@ -117,14 +127,14 @@ const submitPay = () => {
                     @change="applyFilter"
                     :options="[
                         { value: '', label: 'Semua Status' },
-                        { value: 'unpaid', label: 'Belum Bayar' },
-                        { value: 'partial', label: 'Kurang Bayar' },
+                        { value: 'unpaid', label: 'Belum dibayar' },
+                        { value: 'partial', label: 'Dibayar sebagian' },
                         { value: 'paid', label: 'Lunas' },
                     ]"
                 />
                 <button @click="applyFilter"
                     class="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-500">
-                    Filter
+                    Cari
                 </button>
             </div>
 
@@ -136,8 +146,9 @@ const submitPay = () => {
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                     </svg>
                 </div>
-                <p class="text-sm font-bold text-slate-700">Belum ada tagihan PPDB</p>
-                <p class="mt-1.5 max-w-xs text-xs text-slate-400">Tidak ada tagihan yang cocok dengan filter saat ini.</p>
+                <p class="text-sm font-bold text-slate-700">{{ filters.search || filters.status ? 'Tagihan tidak ditemukan' : 'Belum ada tagihan uang masuk' }}</p>
+                <p class="mt-1.5 max-w-xs text-xs text-slate-400">{{ filters.search || filters.status ? 'Coba nama, nomor pendaftaran, atau status lain.' : 'Tagihan dibuat saat operator menerima pendaftar PPDB dengan uang masuk yang sudah diatur dan ada tahun ajaran aktif.' }}</p>
+                <button v-if="filters.search || filters.status" @click="clearFilters" class="mt-3 text-sm font-semibold text-primary-700">Tampilkan semua tagihan</button>
             </div>
 
             <template v-else>
@@ -153,23 +164,7 @@ const submitPay = () => {
                                     <template v-if="inv.ppdb_registration?.parent_name"> · {{ inv.ppdb_registration.parent_name }}</template>
                                 </p>
                             </div>
-                            <div class="flex shrink-0 items-center gap-1 ml-2">
-                                <button v-if="inv.status !== 'paid'" @click="openPay(inv)" title="Catat Pembayaran"
-                                    class="flex size-8 items-center justify-center rounded-lg bg-primary-50 text-primary-600 transition-colors hover:bg-primary-100">
-                                    <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"/>
-                                    </svg>
-                                </button>
-                                <!-- Kwitansi PPDB: belum tersedia karena tidak ada halaman receipt khusus PPDB -->
-                                <span v-if="inv.status === 'paid' || inv.total_paid > 0"
-                                    title="Kwitansi PPDB belum tersedia"
-                                    class="flex size-8 cursor-not-allowed items-center justify-center rounded-lg border border-slate-100 bg-slate-50 text-slate-300"
-                                    aria-label="Kwitansi belum tersedia untuk PPDB">
-                                    <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
-                                    </svg>
-                                </span>
-                            </div>
+
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 border-t border-slate-100 px-4 py-2.5">
                             <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="statusColor[inv.status]">
@@ -177,9 +172,11 @@ const submitPay = () => {
                                     :class="{ 'bg-red-500': inv.status === 'unpaid', 'bg-amber-500': inv.status === 'partial', 'bg-primary-500': inv.status === 'paid' }"/>
                                 {{ statusLabel[inv.status] }}
                             </span>
-                            <span class="text-xs font-semibold tabular-nums text-slate-700">{{ formatRupiah(inv.amount) }}</span>
+                            <span class="text-xs font-semibold tabular-nums text-slate-700">Tagihan {{ formatRupiah(inv.amount) }}</span>
                             <span v-if="inv.status !== 'paid'" class="text-xs tabular-nums text-red-500">Sisa {{ formatRupiah(inv.remaining_amount) }}</span>
                         </div>
+                        <div class="flex flex-wrap gap-2 px-4 pb-3"><button v-if="inv.status !== 'paid'" @click="openPay(inv)" class="rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white">Catat pembayaran</button>
+                                <Link v-if="inv.total_paid > 0" :href="historyUrl(inv.id)" class="rounded-lg px-3 py-2 text-xs font-semibold text-primary-700">Riwayat pembayaran</Link></div>
                     </div>
                 </div>
 
@@ -192,7 +189,7 @@ const submitPay = () => {
                                     <th class="px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500">No. Daftar</th>
                                     <th class="px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500">Calon Siswa</th>
                                     <th class="px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500">Orang Tua</th>
-                                    <th class="px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500">Nominal</th>
+                                    <th class="px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500">Uang masuk</th>
                                     <th class="hidden px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500 md:table-cell">Jatuh Tempo</th>
                                     <th class="px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500">Status</th>
                                     <th class="px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500">Aksi</th>
@@ -205,7 +202,7 @@ const submitPay = () => {
                                     </td>
                                     <td class="px-4 py-3">
                                         <p class="font-semibold text-slate-800">{{ inv.ppdb_registration?.full_name }}</p>
-                                        <p class="text-xs text-slate-400">{{ inv.ppdb_registration?.gender === 'male' ? 'L' : 'P' }} · {{ inv.ppdb_registration?.birth_place }}</p>
+
                                     </td>
                                     <td class="px-4 py-3">
                                         <p class="font-medium text-slate-700">{{ inv.ppdb_registration?.parent_name }}</p>
@@ -227,21 +224,8 @@ const submitPay = () => {
                                     </td>
                                     <td class="px-4 py-3">
                                         <div class="flex items-center gap-1.5">
-                                            <button v-if="inv.status !== 'paid'" @click="openPay(inv)" title="Catat Pembayaran"
-                                                class="flex size-8 items-center justify-center rounded-lg bg-primary-50 text-primary-600 transition-colors hover:bg-primary-100">
-                                                <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"/>
-                                                </svg>
-                                            </button>
-                                            <!-- Kwitansi PPDB: belum tersedia (tidak ada route/halaman receipt khusus PPDB) -->
-                                            <span v-if="inv.status === 'paid' || inv.total_paid > 0"
-                                                title="Kwitansi PPDB belum tersedia"
-                                                class="flex size-8 cursor-not-allowed items-center justify-center rounded-lg border border-slate-100 bg-slate-50 text-slate-300"
-                                                aria-label="Kwitansi belum tersedia untuk PPDB">
-                                                <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
-                                                </svg>
-                                            </span>
+                                            <button v-if="inv.status !== 'paid'" @click="openPay(inv)" class="rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white">Catat pembayaran</button>
+                                <Link v-if="inv.total_paid > 0" :href="historyUrl(inv.id)" class="rounded-lg px-3 py-2 text-xs font-semibold text-primary-700">Riwayat pembayaran</Link>
                                         </div>
                                     </td>
                                 </tr>
@@ -287,8 +271,8 @@ const submitPay = () => {
         <Modal :show="!!payTarget" max-width="sm" @close="payTarget = null">
             <div class="flex items-center justify-between border-b border-slate-100 px-6 py-5">
                 <div>
-                    <h2 class="text-base font-extrabold text-slate-900">Catat Pembayaran</h2>
-                    <p class="mt-0.5 text-sm text-slate-500">{{ payTarget?.ppdb_registration?.full_name }}</p>
+                    <h2 class="text-base font-extrabold text-slate-900">Catat pembayaran tunai</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">{{ payTarget?.ppdb_registration?.full_name }} &middot; {{ payTarget?.ppdb_registration?.registration_number }}</p>
                 </div>
                 <button @click="payTarget = null" class="flex size-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -313,28 +297,33 @@ const submitPay = () => {
 
                 <!-- Nominal -->
                 <div>
-                    <label class="mb-1.5 block text-xs font-semibold text-slate-700">Nominal Pembayaran <span class="text-red-500">*</span></label>
+                    <label for="ppdb-amount" class="mb-1.5 block text-xs font-semibold text-slate-700">Uang yang diterima sekarang <span class="text-red-500">*</span></label>
                     <div class="relative">
                         <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">Rp</span>
-                        <input v-model="payForm.amount" type="number" min="1000" :max="payTarget?.remaining_amount"
+                        <input id="ppdb-amount" required v-model="payForm.amount" type="number" :min="Math.min(1000, payTarget?.remaining_amount)" :max="payTarget?.remaining_amount"
                             class="w-full rounded-xl border py-2.5 pl-9 pr-4 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
                             :class="payForm.errors.amount ? 'border-red-300 bg-red-50' : 'border-slate-200'"/>
                     </div>
+                    <button type="button" @click="payForm.amount = payTarget.remaining_amount" class="mt-2 text-xs font-semibold text-primary-700">Isi seluruh sisa tagihan</button>
+                    <p v-if="payForm.amount > 0 && payForm.amount <= payTarget?.remaining_amount" class="mt-2 text-sm" aria-live="polite">
+                        {{ payForm.amount == payTarget.remaining_amount ? 'Setelah disimpan, tagihan lunas.' : 'Sisa setelah disimpan ' + formatRupiah(payTarget.remaining_amount - payForm.amount) }}
+                    </p>
                     <p v-if="payForm.errors.amount" class="mt-1 text-xs text-red-500">{{ payForm.errors.amount }}</p>
                 </div>
 
                 <!-- Catatan -->
                 <div>
-                    <label class="mb-1.5 block text-xs font-semibold text-slate-700">Catatan</label>
-                    <input v-model="payForm.note" type="text" placeholder="Opsional"
+                    <label class="mb-1.5 block text-xs font-semibold text-slate-700">Catatan (opsional)</label>
+                    <input v-model="payForm.note" maxlength="500" type="text" placeholder="Opsional"
                         class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100"/>
                 </div>
 
                 <!-- Bukti -->
                 <div>
-                    <label class="mb-1.5 block text-xs font-semibold text-slate-700">Bukti Pembayaran</label>
+                    <label class="mb-1.5 block text-xs font-semibold text-slate-700">Bukti pembayaran (opsional)</label>
                     <input type="file" accept=".jpg,.jpeg,.png,.pdf" @change="onProofChange"
                         class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-700 hover:file:bg-primary-100"/>
+                    <p class="mt-1 text-xs text-slate-500">JPG, PNG, atau PDF, maksimal 2 MB.</p>
                     <p v-if="payForm.errors.proof_file" class="mt-1 text-xs text-red-500">{{ payForm.errors.proof_file }}</p>
                 </div>
 

@@ -1,15 +1,20 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Modal from '@/Components/Modal.vue';
-import { Head, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { academicYearStatus, isPastActivePeriod } from '@/Components/academicYearStatus';
 
 const props = defineProps({
+    today: { type: String, required: true },
     academicYears: { type: Array, required: true },
 });
 
 // ── Modal ────────────────────────────────────────────────────────────────────
 const showModal = ref(false);
+const editing = ref(null);
+const cancelling = ref(null);
+const cancelForm = useForm({});
 
 const form = useForm({
     name:       '',
@@ -18,30 +23,45 @@ const form = useForm({
 });
 
 const submit = () => {
-    form.post(route('operator.academic-years.store'), {
+    const options = {
         onSuccess: () => {
             showModal.value = false;
             form.reset();
         },
+    };
+    if (editing.value) form.patch(route('operator.academic-years.update', editing.value.id), options);
+    else form.post(route('operator.academic-years.store'), options);
+};
+
+const openCancel = (year) => {
+    cancelForm.clearErrors();
+    cancelling.value = year;
+};
+
+const cancel = () => {
+    cancelForm.delete(route('operator.academic-years.destroy', cancelling.value.id), {
+        onSuccess: () => { cancelling.value = null; },
     });
 };
 
-const openModal = () => {
+const openModal = (year = null) => {
+    editing.value = year;
     form.reset();
     form.clearErrors();
+    if (year) {
+        form.name = year.name;
+        form.start_date = year.start_date.slice(0, 10);
+        form.end_date = year.end_date.slice(0, 10);
+    }
     showModal.value = true;
 };
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-const statusConfig = {
-    pending: { label: 'Menunggu Persetujuan', badge: 'bg-amber-100 text-amber-700 ring-amber-200' },
-    active:  { label: 'Aktif',                badge: 'bg-emerald-100 text-emerald-700 ring-emerald-200' },
-    closed:  { label: 'Ditutup',              badge: 'bg-slate-100 text-slate-500 ring-slate-200' },
-};
+const expiredActive = computed(() => props.academicYears.find(year => isPastActivePeriod(year, props.today)));
 
 const formatDate = (dateStr) => {
     if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
 };
 </script>
 
@@ -68,7 +88,7 @@ const formatDate = (dateStr) => {
                     </p>
                 </div>
                 <button
-                    @click="openModal"
+                    @click="openModal()"
                     class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary-500 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-[background-color] duration-150 hover:bg-primary-600"
                 >
                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
@@ -77,6 +97,15 @@ const formatDate = (dateStr) => {
                     Tambah
                 </button>
             </div>
+
+            <aside v-if="expiredActive" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <p class="font-semibold">Periode {{ expiredActive.name }} berakhir pada {{ formatDate(expiredActive.end_date) }}.</p>
+                <p class="mt-1">Sekolah masih menggunakan tahun ini sampai Kepala Madrasah mengaktifkan tahun berikutnya. Periksa pengajuan tahun berikutnya di daftar ini. Jika belum ada, pilih Tambah untuk mengajukannya.</p>
+            </aside>
+
+            <p v-if="!expiredActive && academicYears.some(year => year.status === 'active')" class="text-sm text-slate-600">
+                Untuk menempatkan siswa pada tahun aktif, buka <Link :href="route('operator.classrooms.index')" class="font-semibold text-primary-700 underline">Kelas</Link>, pilih rombel tahun tersebut, lalu tambahkan siswa.
+            </p>
 
             <!-- Empty state -->
             <div
@@ -89,7 +118,7 @@ const formatDate = (dateStr) => {
                 <p class="text-sm font-semibold text-slate-700">Belum ada tahun ajaran</p>
                 <p class="mt-1 text-xs text-slate-400">Buat tahun ajaran pertama untuk memulai.</p>
                 <button
-                    @click="openModal"
+                    @click="openModal()"
                     class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition-[background-color] duration-150 hover:bg-primary-600"
                 >
                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
@@ -115,11 +144,18 @@ const formatDate = (dateStr) => {
                         </div>
                         <span
                             class="ml-2 inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1"
-                            :class="statusConfig[year.status]?.badge ?? 'bg-slate-100 text-slate-500 ring-slate-200'"
+                            :class="academicYearStatus(year, today).badge"
                         >
-                            {{ statusConfig[year.status]?.label ?? year.status }}
+                            {{ academicYearStatus(year, today).label }}
                         </span>
                     </div>
+                    <div class="px-4 pb-3" v-if="year.status === 'pending' && !year.approved_at"><div v-if="year.status === 'pending' && !year.approved_at" class="space-y-2">
+                            <p v-if="year.revision_note" class="break-words text-sm text-amber-800">{{ year.revision_note }}</p>
+                            <div class="flex flex-wrap gap-4 text-xs font-semibold">
+                                <button class="text-primary-700" @click="openModal(year)">Ubah pengajuan</button>
+                                <button class="text-red-700" @click="openCancel(year)">Batalkan</button>
+                            </div>
+                        </div></div>
                 </div>
             </div>
 
@@ -132,6 +168,7 @@ const formatDate = (dateStr) => {
                             <th class="px-5 py-3.5 text-left text-xs font-semibold text-slate-500">Mulai</th>
                             <th class="px-5 py-3.5 text-left text-xs font-semibold text-slate-500">Selesai</th>
                             <th class="px-5 py-3.5 text-left text-xs font-semibold text-slate-500">Status</th>
+                            <th class="px-5 py-3 text-left text-xs text-slate-500">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -152,11 +189,18 @@ const formatDate = (dateStr) => {
                             <td class="px-5 py-4">
                                 <span
                                     class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1"
-                                    :class="statusConfig[year.status]?.badge ?? 'bg-slate-100 text-slate-500 ring-slate-200'"
+                                    :class="academicYearStatus(year, today).badge"
                                 >
-                                    {{ statusConfig[year.status]?.label ?? year.status }}
+                                    {{ academicYearStatus(year, today).label }}
                                 </span>
                             </td>
+                            <td class="px-5 py-4"><div v-if="year.status === 'pending' && !year.approved_at" class="space-y-2">
+                            <p v-if="year.revision_note" class="break-words text-sm text-amber-800">{{ year.revision_note }}</p>
+                            <div class="flex flex-wrap gap-4 text-xs font-semibold">
+                                <button class="text-primary-700" @click="openModal(year)">Ubah pengajuan</button>
+                                <button class="text-red-700" @click="openCancel(year)">Batalkan</button>
+                            </div>
+                        </div></td>
                         </tr>
                     </tbody>
                 </table>
@@ -171,7 +215,7 @@ const formatDate = (dateStr) => {
             <form @submit.prevent="submit">
                 <!-- Header -->
                 <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-                    <h3 class="text-balance text-base font-bold text-slate-900">Tambah Tahun Ajaran</h3>
+                    <h3 class="text-balance text-base font-bold text-slate-900">{{ editing ? 'Ubah pengajuan' : 'Tambah Tahun Ajaran' }}</h3>
                     <button
                         type="button"
                         aria-label="Tutup modal"
@@ -187,6 +231,7 @@ const formatDate = (dateStr) => {
                 <!-- Body -->
                 <div class="space-y-4 px-6 py-5">
 
+                    <p v-if="form.errors.action" role="alert" class="text-sm text-red-700">{{ form.errors.action }}</p>
                     <!-- Nama -->
                     <div>
                         <label for="name" class="mb-1.5 block text-xs font-semibold text-slate-600">
@@ -282,5 +327,16 @@ const formatDate = (dateStr) => {
             </form>
         </Modal>
 
+        <Modal :show="!!cancelling" max-width="sm" @close="cancelling = null">
+            <div class="space-y-4 p-5">
+                <h3 class="font-bold">Batalkan pengajuan {{ cancelling?.name }}?</h3>
+                <p class="text-sm">Pengajuan akan dihapus dari daftar tahun ajaran.</p>
+                <p v-if="cancelForm.errors.action" role="alert" class="text-sm text-red-700">{{ cancelForm.errors.action }}</p>
+                <div class="flex justify-end gap-4 text-sm">
+                    <button @click="cancelling = null">Kembali</button>
+                    <button class="font-semibold text-red-700" :disabled="cancelForm.processing" @click="cancel">Batalkan pengajuan</button>
+                </div>
+            </div>
+        </Modal>
     </AppLayout>
 </template>

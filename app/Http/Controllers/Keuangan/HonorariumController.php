@@ -189,7 +189,7 @@ class HonorariumController extends Controller
             'period_year'  => 'required|integer|min:2000',
         ]);
 
-        $slips = TeacherHonorarium::with(['teacher'])
+        $slips = TeacherHonorarium::with(['teacher'])->where('status', 'paid')
             ->where('period_month', $validated['period_month'])
             ->where('period_year', $validated['period_year'])
             ->get();

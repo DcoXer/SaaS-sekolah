@@ -8,6 +8,9 @@ use App\Models\ReportCard;
 use App\Models\ReportCardNote;
 use App\Models\Student;
 use App\Models\User;
+use App\Models\SchoolSetting;
+use Barryvdh\DomPDF\Facade\Pdf;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -88,6 +91,7 @@ class ReportCardService
     public function approve(ReportCard $reportCard, User $approvedBy): void
     {
         $reportCard->update([
+            'grade_snapshot' => $this->reportData($reportCard),
             'status'      => 'approved',
             'verify_code' => Str::uuid()->toString(),
             'approved_at' => now(),
@@ -202,6 +206,42 @@ class ReportCardService
             'score'     => $finalScore,
             'predicate' => $predicate,
         ];
+    }
+
+    public function reportData(ReportCard $card): array
+    {
+        return $card->grade_snapshot ?? $this->buildReportData($card->student, $card->classroom, $card->academicYear, $card->semester);
+    }
+
+    public function download(ReportCard $reportCard)
+    {
+        $reportCard->load(['student', 'classroom.academicYear', 'notes']);
+
+        $reportData    = $this->reportData($reportCard);
+        $schoolSetting    = SchoolSetting::current();
+        $verifyUrl        = route('report-cards.verify', $reportCard->verify_code);
+        $qrSvg            = (string) QrCode::size(96)->margin(1)->generate($verifyUrl);
+        $qrCode           = 'data:image/svg+xml;base64,' . base64_encode($qrSvg);
+        $predicateConfigs = \App\Models\PredicateConfig::where('academic_year_id', $reportCard->academic_year_id)
+                                                        ->orderBy('min_score')
+                                                        ->get();
+
+        $pdf = Pdf::loadView('pdf.report_card', [
+            'reportCard'       => $reportCard,
+            'student'          => $reportCard->student,
+            'classroom'        => $reportCard->classroom,
+            'academicYear'     => $reportCard->classroom->academicYear,
+            'reportData'       => $reportData,
+            'schoolSetting'    => $schoolSetting,
+            'teacher'          => $reportCard->classroom->homeroomTeacher,
+            'verifyUrl'        => $verifyUrl,
+            'qrCode'           => $qrCode,
+            'predicateConfigs' => $predicateConfigs,
+        ])->setPaper('a4', 'portrait');
+
+        $filename = 'raport-' . str($reportCard->student->name)->slug() . '-sem' . $reportCard->semester . '.pdf';
+
+        return $pdf->download($filename);
     }
 
     public function verifyCode(string $verifyCode): ?ReportCard

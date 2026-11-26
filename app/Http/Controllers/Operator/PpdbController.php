@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Operator;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePpdbSettingRequest;
+use App\Models\AcademicYear;
 use App\Models\PpdbRegistration;
 use App\Services\PpdbService;
 use Illuminate\Http\Request;
@@ -26,6 +27,7 @@ class PpdbController extends Controller
         }
 
         return Inertia::render('Operator/Ppdb/Index', [
+            'academicYears' => AcademicYear::where('status', '!=', 'closed')->orderByDesc('start_date')->get(['id', 'name', 'status']),
             'setting'       => $setting,
             'registrations' => $registrations,
             'stats'         => $stats,

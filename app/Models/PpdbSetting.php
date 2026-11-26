@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
-    'title', 'description', 'requirements',
+    'academic_year_id', 'title', 'description', 'requirements',
     'registration_start', 'registration_end', 'announcement_date',
     'quota', 'is_open',
     'uang_masuk_amount', 'dp_amount',

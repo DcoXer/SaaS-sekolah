@@ -14,6 +14,7 @@ class StorePpdbSettingRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'academic_year_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('academic_years', 'id')->whereNot('status', 'closed')],
             'title'              => 'required|string|max:255',
             'description'        => 'nullable|string',
             'requirements'       => 'nullable|string',

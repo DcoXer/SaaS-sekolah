@@ -31,6 +31,9 @@ class WelcomeController extends Controller
         $setting = SchoolSetting::current();
 
         $school = $setting ? [
+            'about_photo'    => $setting->about_photo ? Storage::disk('public')->url($setting->about_photo) : null,
+            'profile_badge'  => $setting->profile_badge,
+            'principal_nip'  => $setting->principal_nip,
             'name'           => $setting->name,
             'tagline'        => $setting->tagline,
             'npsn'           => $setting->npsn,
@@ -87,7 +90,7 @@ class WelcomeController extends Controller
                 'students'         => Student::where('status', 'active')->count(),
                 'teachers'         => Teacher::count(),
                 'extracurriculars' => Extracurricular::where('is_active', true)->count(),
-                'since'            => 1985,
+                'since'            => $setting?->founded_year,
             ],
         ]);
     }

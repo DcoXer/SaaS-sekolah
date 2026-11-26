@@ -101,20 +101,16 @@ class TeacherAttendanceService
     public function isMonthComplete(Teacher $teacher, int $month, int $year): bool
     {
         $daysInMonth = Carbon::createFromDate($year, $month, 1)->daysInMonth;
-        $workingDays = 0;
-
+        $dates = TeacherAttendance::where('teacher_id', $teacher->id)
+            ->whereMonth('date', $month)->whereYear('date', $year)
+            ->get(['date'])->mapWithKeys(fn ($row) => [$row->date->toDateString() => true]);
         for ($day = 1; $day <= $daysInMonth; $day++) {
-            if (!Carbon::createFromDate($year, $month, $day)->isWeekend()) {
-                $workingDays++;
+            $date = Carbon::createFromDate($year, $month, $day);
+            if (!$date->isWeekend() && !$dates->has($date->toDateString())) {
+                return false;
             }
         }
-
-        $recordCount = TeacherAttendance::where('teacher_id', $teacher->id)
-            ->whereMonth('date', $month)
-            ->whereYear('date', $year)
-            ->count();
-
-        return $recordCount >= $workingDays;
+        return true;
     }
 
     public function getCalendar(Teacher $teacher, int $month, int $year): array

@@ -62,6 +62,7 @@ const predicateColor = {
             </div>
         </template>
 
+        <p v-if="syncForm.errors.configs" role="alert" class="text-sm text-red-700">{{ syncForm.errors.configs }}</p>
         <div class="space-y-4">
 
             <!-- Heading -->

@@ -71,6 +71,7 @@ class StudentService
                 'father_name'   => $data['father_name'] ?? null,
                 'mother_name'   => $data['mother_name'] ?? null,
                 'guardian_name' => $data['guardian_name'] ?? null,
+                'parent_phone'  => $data['parent_phone'] ?? null,
                 'status'        => 'active',
             ]);
 
@@ -101,6 +102,7 @@ class StudentService
                 'father_name'   => $data['father_name'] ?? null,
                 'mother_name'   => $data['mother_name'] ?? null,
                 'guardian_name' => $data['guardian_name'] ?? null,
+                'parent_phone'  => $data['parent_phone'] ?? null,
             ]);
 
             if ($student->user && !empty($data['parent_name'])) {

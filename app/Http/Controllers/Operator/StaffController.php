@@ -74,6 +74,9 @@ class StaffController extends Controller
     public function destroy(User $user)
     {
         abort_unless($user->hasAnyRole(['kamad', 'tu_keuangan']), 403);
+        if (\App\Models\Payment::where('tu_keuangan_id', $user->id)->exists()) {
+            return back()->with('error', 'Akun ini masih tercatat pada riwayat pembayaran.');
+        }
         $user->delete();
         return redirect()->back()->with('success', 'Akun staff berhasil dihapus.');
     }

@@ -39,6 +39,12 @@ class ReportCardController extends Controller
         ]);
     }
 
+    public function download(\App\Models\ReportCard $reportCard)
+    {
+        abort_unless($reportCard->isApproved() && $reportCard->student_id === request()->user()->student?->id, 404);
+        return $this->service->download($reportCard);
+    }
+
     public function show(int $semester): Response
     {
         $user       = request()->user();
@@ -51,12 +57,7 @@ class ReportCardController extends Controller
 
         abort_if(!$reportCard || !$reportCard->isApproved(), 404);
 
-        $reportData = $this->service->buildReportData(
-            $student,
-            $reportCard->classroom,
-            $activeYear,
-            $semester
-        );
+        $reportData = $this->service->reportData($reportCard);
 
         return Inertia::render('Siswa/ReportCard/Show', [
             'reportCard' => $reportCard,

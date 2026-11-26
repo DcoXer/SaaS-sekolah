@@ -1,8 +1,11 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
 import JsonLd from '@/Components/JsonLd.vue';
+
+defineOptions({ layout: PublicLayout });
 
 const props = defineProps({
     school:         { type: Object,  default: null },
@@ -219,7 +222,7 @@ const jsonLd = computed(() => ({
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
                     <!-- Visi -->
-                    <div v-if="school?.vision" v-reveal="{ from: 'left' }" class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-800 to-primary-600 p-8 shadow-md">
+                    <div v-if="school?.vision" v-reveal="{ from: 'left', amount: 16 }" class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-800 to-primary-600 p-8 shadow-md">
                         <div class="absolute -right-8 -top-8 size-40 rounded-full bg-white/5"/>
                         <div class="absolute -bottom-10 -left-6 size-32 rounded-full bg-white/5"/>
                         <div class="relative">
@@ -234,7 +237,7 @@ const jsonLd = computed(() => ({
                     </div>
 
                     <!-- Misi -->
-                    <div v-if="school?.mission" v-reveal="{ from: 'right', delay: 100 }" class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+                    <div v-if="school?.mission" v-reveal="{ from: 'right', amount: 16, delay: 100 }" class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
                         <div class="mb-5 inline-flex size-12 items-center justify-center rounded-2xl bg-amber-100">
                             <svg class="size-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"/>
@@ -419,7 +422,7 @@ const jsonLd = computed(() => ({
 
                     <!-- Guru Kelas -->
                     <div v-if="structure.guru_kelas?.length"
-                        v-reveal="{ from: 'left' }"
+                        v-reveal="{ from: 'left', amount: 16 }"
                         class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <div class="flex items-center gap-3 border-b border-slate-100 bg-sky-50 px-5 py-4">
                             <div class="flex size-9 items-center justify-center rounded-xl bg-sky-600 shadow-sm">
@@ -450,7 +453,7 @@ const jsonLd = computed(() => ({
 
                     <!-- Guru Bidang -->
                     <div v-if="structure.guru_bidang?.length"
-                        v-reveal="{ from: 'right', delay: 100 }"
+                        v-reveal="{ from: 'right', amount: 16, delay: 100 }"
                         class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <div class="flex items-center gap-3 border-b border-slate-100 bg-indigo-50 px-5 py-4">
                             <div class="flex size-9 items-center justify-center rounded-xl bg-indigo-600 shadow-sm">

@@ -301,8 +301,8 @@ const INPUT_CLS = 'w-full rounded-lg border border-slate-200 bg-white px-3.5 py-
                             class="group relative aspect-video overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
                             <img :src="`/storage/${photo.path}`" :alt="extracurricular.name"
                                 class="size-full object-cover transition-transform duration-300 group-hover:scale-105"/>
-                            <button @click="deletePhotoId = photo.id"
-                                class="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-lg bg-red-500/90 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-red-600">
+                            <button type="button" aria-label="Hapus foto banner" @click="deletePhotoId = photo.id"
+                                class="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-lg bg-red-500/90 text-white hover:bg-red-600">
                                 <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                                 </svg>
@@ -332,7 +332,7 @@ const INPUT_CLS = 'w-full rounded-lg border border-slate-200 bg-white px-3.5 py-
             </div>
 
             <!-- ── Konfirmasi hapus foto ────────────────────────────────────── -->
-            <Modal v-if="deletePhotoId !== null" :show="true" @close="deletePhotoId = null" max-width="sm">
+            <Modal :show="deletePhotoId !== null" @close="deletePhotoId = null" max-width="sm">
                 <div class="p-6">
                     <div class="mb-4 flex size-11 items-center justify-center rounded-full bg-red-100">
                         <svg class="size-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">

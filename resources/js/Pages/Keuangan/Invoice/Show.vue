@@ -378,7 +378,7 @@ const activeClassroom = props.student.classrooms?.[0];
                     <!-- Nominal -->
                     <div>
                         <label class="mb-1.5 block text-xs font-semibold text-slate-600">Nominal <span class="text-red-500">*</span></label>
-                        <input v-model="payForm.amount" type="number" min="1000" placeholder="Contoh: 150000"
+                        <input v-model="payForm.amount" type="number" :min="Math.min(1000, payTarget?.remaining_amount ?? 1000)" placeholder="Contoh: 150000"
                             :class="['w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-300 outline-none transition-all duration-150 focus:border-primary-400 focus:ring-2 focus:ring-primary-400/20', payForm.errors.amount ? 'border-red-400' : 'border-slate-200']" />
                         <p v-if="payForm.errors.amount" class="mt-1.5 text-xs text-red-500">{{ payForm.errors.amount }}</p>
                     </div>

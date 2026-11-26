@@ -1,8 +1,11 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
 import JsonLd from '@/Components/JsonLd.vue';
+
+defineOptions({ layout: PublicLayout });
 
 const props = defineProps({
     setting:        { type: Object,  default: null },
@@ -40,8 +43,52 @@ const jsonLd  = computed(() => ({
 const isOpen = computed(() => {
     if (!props.setting?.is_open) return false;
     const now = props.serverDate;
-    return now >= props.setting.registration_start && now <= props.setting.registration_end;
+    return now >= props.setting.registration_start.slice(0, 10) && now <= props.setting.registration_end.slice(0, 10);
 });
+
+const hasEntryFee = computed(() => props.setting?.uang_masuk_amount > 0);
+const hasDownPayment = computed(() => props.setting?.dp_amount > 0 && props.setting.dp_amount <= props.setting.uang_masuk_amount);
+const currency = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+const steps = [
+    {
+        title: 'Isi Formulir Online',
+        desc: 'Lengkapi data calon siswa melalui formulir pendaftaran online.',
+        bg: 'bg-amber-500', ring: 'ring-amber-100', textColor: 'text-amber-700', badgeBg: 'bg-amber-50',
+        icon: 'M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125',
+    },
+    {
+        title: 'Upload Berkas Pendukung',
+        desc: 'Unggah foto siswa, fotokopi KK, dan akta kelahiran.',
+        bg: 'bg-amber-500', ring: 'ring-amber-100', textColor: 'text-amber-700', badgeBg: 'bg-amber-50',
+        icon: 'M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5',
+    },
+    {
+        title: 'Pantau Status Pendaftaran',
+        desc: 'Gunakan nomor pendaftaran untuk cek status verifikasi berkas.',
+        bg: 'bg-sky-500', ring: 'ring-sky-100', textColor: 'text-sky-700', badgeBg: 'bg-sky-50',
+        icon: 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z',
+    },
+    {
+        title: 'Pengumuman Hasil Seleksi',
+        desc: 'Hasil seleksi diumumkan sesuai tanggal yang telah ditetapkan.',
+        bg: 'bg-violet-500', ring: 'ring-violet-100', textColor: 'text-violet-700', badgeBg: 'bg-violet-50',
+        icon: 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+    },
+    {
+        title: 'Bayar Uang Masuk',
+        desc: 'Setelah diterima, cek tagihan melalui halaman Cek Status Pendaftaran.',
+        bg: 'bg-primary-500', ring: 'ring-primary-100', textColor: 'text-primary-700', badgeBg: 'bg-primary-50',
+        icon: 'M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z',
+        payment: true,
+    },
+    {
+        title: 'Resmi Terdaftar',
+        desc: 'Siswa resmi terdaftar dan akan masuk kelas 1 di tahun ajaran baru.',
+        bg: 'bg-primary-600', ring: 'ring-primary-100', textColor: 'text-primary-800', badgeBg: 'bg-primary-50',
+        icon: 'M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5',
+    },
+];
+const visibleSteps = computed(() => steps.filter(step => !step.payment || hasEntryFee.value));
 </script>
 
 <template>
@@ -227,15 +274,8 @@ const isOpen = computed(() => {
                             <!-- Garis penghubung -->
                             <div class="absolute left-0 right-0 top-8 h-0.5 bg-gradient-to-r from-amber-200 via-amber-400 to-primary-400" style="margin: 0 5%"/>
 
-                            <div class="relative grid grid-cols-6 gap-2">
-                                <div v-for="(step, i) in [
-                                    { no:1, color:'amber',  bg:'bg-amber-500',   ring:'ring-amber-100',   icon:'M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125',      title:'Isi Formulir',         desc:'Lengkapi data calon siswa secara online melalui formulir pendaftaran.' },
-                                    { no:2, color:'amber',  bg:'bg-amber-500',   ring:'ring-amber-100',   icon:'M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5',                                                         title:'Upload Berkas',        desc:'Unggah foto, fotokopi KK, dan akta kelahiran dalam satu langkah.' },
-                                    { no:3, color:'sky',    bg:'bg-sky-500',     ring:'ring-sky-100',     icon:'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z',                                                                                    title:'Pantau Status',        desc:'Gunakan nomor pendaftaran untuk memantau status verifikasi berkas.' },
-                                    { no:4, color:'violet', bg:'bg-violet-500',  ring:'ring-violet-100',  icon:'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z',                                                                                                   title:'Pengumuman',           desc:'Sekolah mengumumkan hasil seleksi sesuai tanggal yang telah ditetapkan.' },
-                                    { no:5, color:'emerald',bg:'bg-primary-500', ring:'ring-primary-100', icon:'M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z', title:'Bayar Uang Pangkal (DP)', desc:'Siswa yang diterima wajib membayar DP ke sekolah sebagai konfirmasi pendaftaran.' },
-                                    { no:6, color:'emerald',bg:'bg-primary-600', ring:'ring-primary-100', icon:'M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5',                title:'Resmi Terdaftar',      desc:'Selamat! Siswa resmi terdaftar dan akan masuk kelas 1 di tahun ajaran baru.' },
-                                ]" :key="i" class="flex flex-col items-center text-center">
+                            <div class="relative grid gap-2" :class="hasEntryFee ? 'grid-cols-6' : 'grid-cols-5'">
+                                <div v-for="(step, i) in visibleSteps" :key="step.title" class="flex flex-col items-center text-center">
                                     <!-- Bubble -->
                                     <div class="relative z-10 mb-4 flex size-16 items-center justify-center rounded-full ring-4"
                                         :class="[step.bg, step.ring]">
@@ -243,7 +283,7 @@ const isOpen = computed(() => {
                                             <path stroke-linecap="round" stroke-linejoin="round" :d="step.icon"/>
                                         </svg>
                                         <span class="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-white text-[10px] font-black shadow"
-                                            :class="`text-${step.color}-600`">{{ step.no }}</span>
+                                            :class="step.textColor">{{ i + 1 }}</span>
                                     </div>
                                     <p class="text-xs font-bold leading-snug text-slate-800">{{ step.title }}</p>
                                     <p class="mt-1 text-[11px] leading-relaxed text-slate-400">{{ step.desc }}</p>
@@ -254,14 +294,7 @@ const isOpen = computed(() => {
 
                     <!-- Mobile: vertical -->
                     <div class="sm:hidden space-y-0">
-                        <div v-for="(step, i) in [
-                            { no:1, color:'amber',   bg:'bg-amber-500',   border:'border-amber-200',  textColor:'text-amber-700',  badgeBg:'bg-amber-50',   icon:'M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125',      title:'Isi Formulir Online',      desc:'Lengkapi data calon siswa melalui formulir pendaftaran online.' },
-                            { no:2, color:'amber',   bg:'bg-amber-500',   border:'border-amber-200',  textColor:'text-amber-700',  badgeBg:'bg-amber-50',   icon:'M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5',                                                         title:'Upload Berkas Pendukung',  desc:'Unggah foto siswa, fotokopi KK, dan akta kelahiran.' },
-                            { no:3, color:'sky',     bg:'bg-sky-500',     border:'border-sky-200',    textColor:'text-sky-700',    badgeBg:'bg-sky-50',     icon:'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z',                                                                                    title:'Pantau Status Pendaftaran', desc:'Gunakan nomor pendaftaran untuk cek status verifikasi berkas.' },
-                            { no:4, color:'violet',  bg:'bg-violet-500',  border:'border-violet-200', textColor:'text-violet-700', badgeBg:'bg-violet-50',  icon:'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z',                                                                                                   title:'Pengumuman Hasil Seleksi',  desc:'Hasil seleksi diumumkan sesuai tanggal yang telah ditetapkan.' },
-                            { no:5, color:'emerald', bg:'bg-primary-500', border:'border-primary-200',textColor:'text-primary-700',badgeBg:'bg-primary-50', icon:'M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z', title:'Bayar Uang Pangkal (DP)',   desc:'Siswa yang diterima wajib membayar DP ke sekolah sebagai konfirmasi pendaftaran.' },
-                            { no:6, color:'emerald', bg:'bg-primary-600', border:'border-primary-300',textColor:'text-primary-800',badgeBg:'bg-primary-50', icon:'M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5', title:'Resmi Terdaftar',           desc:'Siswa resmi terdaftar dan akan masuk kelas 1 di tahun ajaran baru.' },
-                        ]" :key="i" class="flex gap-4">
+                        <div v-for="(step, i) in visibleSteps" :key="step.title" class="flex gap-4">
                             <!-- Garis kiri -->
                             <div class="flex flex-col items-center">
                                 <div class="flex size-10 shrink-0 items-center justify-center rounded-full text-white" :class="step.bg">
@@ -269,13 +302,13 @@ const isOpen = computed(() => {
                                         <path stroke-linecap="round" stroke-linejoin="round" :d="step.icon"/>
                                     </svg>
                                 </div>
-                                <div v-if="i < 5" class="mt-1 w-0.5 flex-1 bg-slate-200" style="min-height:2rem"/>
+                                <div v-if="i < visibleSteps.length - 1" class="mt-1 w-0.5 flex-1 bg-slate-200" style="min-height:2rem"/>
                             </div>
                             <!-- Konten -->
                             <div class="pb-6 pt-1">
                                 <div class="flex items-center gap-2">
                                     <span class="rounded-full px-2 py-0.5 text-[10px] font-bold" :class="[step.badgeBg, step.textColor]">
-                                        Langkah {{ step.no }}
+                                        Langkah {{ i + 1 }}
                                     </span>
                                 </div>
                                 <p class="mt-1 text-sm font-bold text-slate-800">{{ step.title }}</p>
@@ -284,19 +317,19 @@ const isOpen = computed(() => {
                         </div>
                     </div>
 
-                    <!-- Catatan DP -->
-                    <div class="mt-6 flex items-start gap-3 rounded-2xl border border-primary-200 bg-primary-50 p-5">
+                    <!-- Informasi pembayaran periode ini -->
+                    <div v-if="hasEntryFee" class="mt-6 flex items-start gap-3 rounded-2xl border border-primary-200 bg-primary-50 p-5">
                         <div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-100">
                             <svg class="size-4 text-primary-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
                             </svg>
                         </div>
                         <div>
-                            <p class="text-sm font-bold text-primary-800">Tentang Pembayaran Uang Pangkal (DP)</p>
+                            <p class="text-sm font-bold text-primary-800">Pembayaran Uang Masuk</p>
                             <p class="mt-1 text-xs leading-relaxed text-primary-700">
-                                Setelah dinyatakan diterima, orang tua/wali wajib melakukan pembayaran uang pangkal (DP) sebagai konfirmasi bahwa siswa akan benar-benar mendaftar.
-                                Pembayaran dilakukan langsung ke bagian keuangan sekolah atau melalui sistem pembayaran online yang akan diberitahukan saat pengumuman.
-                                <strong>Siswa yang tidak membayar DP dalam batas waktu yang ditentukan dianggap mengundurkan diri.</strong>
+                                Total uang masuk untuk siswa yang diterima adalah {{ currency.format(setting.uang_masuk_amount) }}.
+                                <span v-if="hasDownPayment">Uang muka (DP) sebesar {{ currency.format(setting.dp_amount) }} merupakan bagian dari total tersebut.</span>
+                                Tunjukkan nomor pendaftaran kepada petugas keuangan saat membayar di sekolah.
                             </p>
                         </div>
                     </div>

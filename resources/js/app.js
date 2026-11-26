@@ -1,9 +1,9 @@
 import '../css/app.css';
 import './bootstrap';
 
-import { createInertiaApp, router } from '@inertiajs/vue3';
+import { createInertiaApp, router, usePage } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
-import { createApp, h } from 'vue';
+import { createApp, h, watch } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { applyPrimaryColor } from '@/utils/colorShades.js';
 
@@ -25,11 +25,23 @@ createInertiaApp({
         applyPrimaryColor(getColor(props.initialPage));
 
         router.on('navigate', (e) => {
+            const csrf = document.querySelector('meta[name="csrf-token"]');
+            if (csrf && e.detail.page.props.csrfToken) csrf.content = e.detail.page.props.csrfToken;
             appName = getName(e.detail.page);
             applyPrimaryColor(getColor(e.detail.page));
         });
 
-        const app = createApp({ render: () => h(App, props) })
+        const app = createApp({
+            setup() {
+                const page = usePage();
+                watch(() => page.props?.seo?.logo_url, (logoUrl) => {
+                    for (const icon of document.head.querySelectorAll('link[data-default-href]')) {
+                        icon.href = logoUrl || icon.dataset.defaultHref;
+                    }
+                });
+                return () => h(App, props);
+            },
+        })
             .use(plugin)
             .use(ZiggyVue);
 
@@ -65,7 +77,5 @@ createInertiaApp({
 
         return app.mount(el);
     },
-    progress: {
-        color: '#4B5563',
-    },
+    progress: false,
 });

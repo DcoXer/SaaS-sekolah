@@ -1,0 +1,99 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e9]:
+      - paragraph [ref=e10]: MI / SD
+      - paragraph [ref=e11]: Manajemen Sekolah
+    - navigation [ref=e12]:
+      - link "Dashboard" [ref=e13] [cursor=pointer]:
+        - /url: /operator/dashboard
+      - paragraph [ref=e18]: Master Data
+      - link "Tahun Ajaran" [ref=e19] [cursor=pointer]:
+        - /url: /operator/academic-years
+      - link "Guru" [ref=e24] [cursor=pointer]:
+        - /url: /operator/teachers
+      - link "Kelas" [ref=e28] [cursor=pointer]:
+        - /url: /operator/classrooms
+      - link "Mata Pelajaran" [ref=e32] [cursor=pointer]:
+        - /url: /operator/subjects
+      - link "Siswa" [ref=e36] [cursor=pointer]:
+        - /url: /operator/students
+      - paragraph [ref=e41]: Akademik
+      - link "Konfigurasi Predikat" [ref=e42] [cursor=pointer]:
+        - /url: /operator/predicate-configs
+      - link "Komponen Nilai" [ref=e46] [cursor=pointer]:
+        - /url: /operator/assessment-components
+      - paragraph [ref=e51]: Kepegawaian
+      - link "Jam Pelajaran" [ref=e52] [cursor=pointer]:
+        - /url: /operator/teaching-hours
+      - link "Rekap Absensi Guru" [ref=e56] [cursor=pointer]:
+        - /url: /operator/teacher-attendances/recap
+      - paragraph [ref=e61]: PPDB
+      - link "PPDB" [ref=e62] [cursor=pointer]:
+        - /url: /operator/ppdb
+      - paragraph [ref=e67]: Persuratan
+      - link "Jenis Surat" [ref=e68] [cursor=pointer]:
+        - /url: /operator/letter-types
+      - link "Template Surat" [ref=e72] [cursor=pointer]:
+        - /url: /operator/letter-templates
+      - link "Surat" [ref=e76] [cursor=pointer]:
+        - /url: /operator/letters
+      - paragraph [ref=e81]: Konten Landing Page
+      - link "Galeri Sekolah" [ref=e82] [cursor=pointer]:
+        - /url: /operator/school-galleries
+      - link "Ekstrakulikuler" [ref=e86] [cursor=pointer]:
+        - /url: /operator/extracurriculars
+      - link "Berita & Pengumuman" [ref=e90] [cursor=pointer]:
+        - /url: /operator/school-posts
+      - paragraph [ref=e95]: Pengaturan
+      - link "Setting Sekolah" [ref=e96] [cursor=pointer]:
+        - /url: /operator/school-settings
+      - link "Kelola Staff" [ref=e100] [cursor=pointer]:
+        - /url: /operator/staff
+      - paragraph [ref=e105]: Akun
+      - link "Profil Saya" [ref=e106] [cursor=pointer]:
+        - /url: /profile
+    - generic [ref=e110]:
+      - generic [ref=e111]:
+        - generic [ref=e112]: OS
+        - generic [ref=e114]:
+          - paragraph [ref=e115]: Operator Sekolah
+          - paragraph [ref=e116]: Operator
+      - button "Keluar dari aplikasi" [ref=e117] [cursor=pointer]:
+        - generic [ref=e120]: Keluar
+  - generic [ref=e121]:
+    - banner [ref=e122]:
+      - button "Ciutkan sidebar" [ref=e123] [cursor=pointer]
+      - generic [ref=e127]:
+        - generic [ref=e128]: Operator
+        - generic [ref=e129]: /
+        - generic [ref=e130]: Tahun Ajaran
+      - generic [ref=e131]:
+        - button "Notifikasi" [ref=e133] [cursor=pointer]
+        - generic [ref=e136]: OS
+    - main [ref=e138]:
+      - generic [ref=e139]:
+        - generic [ref=e140]:
+          - generic [ref=e141]:
+            - heading "Tahun Ajaran" [level=2] [ref=e142]
+            - paragraph [ref=e143]: Buat tahun ajaran baru. Aktivasi dilakukan oleh Kepala Madrasah.
+          - button "Tambah" [ref=e144] [cursor=pointer]
+        - paragraph [ref=e147]:
+          - text: Untuk menempatkan siswa pada tahun aktif, buka
+          - link "Kelas" [ref=e148] [cursor=pointer]:
+            - /url: http://school-management.test/operator/classrooms
+          - text: ", pilih rombel tahun tersebut, lalu tambahkan siswa."
+        - table [ref=e150]:
+          - rowgroup [ref=e151]:
+            - row [ref=e152]:
+              - columnheader "Nama" [ref=e153]
+              - columnheader "Mulai" [ref=e154]
+              - columnheader "Selesai" [ref=e155]
+              - columnheader "Status" [ref=e156]
+              - columnheader "Aksi" [ref=e157]
+          - rowgroup [ref=e158]:
+            - row [ref=e159]:
+              - cell "2025/2026" [ref=e160]
+              - cell "14 Juli 2025" [ref=e161]
+              - cell "30 Juni 2026" [ref=e162]
+              - cell "Aktif" [ref=e163]
+              - cell [ref=e165]

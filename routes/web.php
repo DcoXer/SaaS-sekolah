@@ -133,10 +133,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/dashboard', KamadDashboard::class)->name('dashboard');
         // Approve Tahun Ajaran
         Route::get('/academic-years', [KamadAcademicYear::class, 'index'])->name('academic-years.index');
+        Route::patch('/academic-years/{academicYear}/return', [KamadAcademicYear::class, 'requestRevision'])->name('academic-years.return');
         Route::patch('/academic-years/{academicYear}/approve', [KamadAcademicYear::class, 'approve'])->name('academic-years.approve');
+        Route::patch('/academic-years/{academicYear}/activate', [KamadAcademicYear::class, 'activate'])->name('academic-years.activate');
 
         // Report Card
         Route::get('/report-cards', [KamadReportCard::class, 'index'])->name('report-cards.index');
+        Route::get('/report-cards/{reportCard}/review', [KamadReportCard::class, 'review'])->name('report-cards.review');
         Route::post('/report-cards/{classroom}/generate', [KamadReportCard::class, 'generate'])->name('report-cards.generate');
         Route::patch('/report-cards/{reportCard}/approve', [KamadReportCard::class, 'approve'])->name('report-cards.approve');
         Route::patch('/report-cards/{classroom}/approve-all', [KamadReportCard::class, 'approveAll'])->name('report-cards.approve-all');
@@ -163,6 +166,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Create Tahun Ajaran
         Route::get('/academic-years', [OperatorAcademicYear::class, 'index'])->name('academic-years.index');
+        Route::patch('/academic-years/{academicYear}', [OperatorAcademicYear::class, 'update'])->name('academic-years.update');
+        Route::delete('/academic-years/{academicYear}', [OperatorAcademicYear::class, 'destroy'])->name('academic-years.destroy');
         Route::post('/academic-years', [OperatorAcademicYear::class, 'store'])->name('academic-years.store');
 
         // Teacher import/export (BEFORE resource route)
@@ -312,6 +317,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Honor Guru
         // PPDB Invoices
         Route::get('ppdb-invoices', [KeuanganPpdbInvoice::class, 'index'])->name('ppdb-invoices.index');
+        Route::get('ppdb-invoices/{invoice}/history', [KeuanganPpdbInvoice::class, 'history'])->name('ppdb-invoices.history');
 
         Route::get('honorariums', [KeuanganHonorarium::class, 'index'])->name('honorariums.index');
         Route::post('honorariums/generate', [KeuanganHonorarium::class, 'generate'])->name('honorariums.generate');
@@ -354,6 +360,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Raport
         Route::get('/report-cards', [SiswaReportCard::class, 'index'])->name('report-cards.index');
+        Route::get('/report-cards/{reportCard}/pdf', [SiswaReportCard::class, 'download'])->name('report-cards.pdf');
         Route::get('/report-cards/{semester}', [SiswaReportCard::class, 'show'])->name('report-cards.show');
 
         // Pembayaran

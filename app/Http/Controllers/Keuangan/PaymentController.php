@@ -55,6 +55,14 @@ class PaymentController extends Controller
             );
         }
 
+        if ($invoice->ppdb_registration_id) {
+            $name = $invoice->ppdbRegistration?->full_name ?? 'pendaftar';
+            $paid = number_format($request->integer('amount'), 0, ',', '.');
+            $balance = $invoice->remaining_amount;
+            $result = $balance > 0 ? 'Sisa tagihan Rp' . number_format($balance, 0, ',', '.') . '.' : 'Tagihan lunas.';
+            return back()->with('success', "Pembayaran {$name} sebesar Rp{$paid} tersimpan. {$result}");
+        }
+
         return redirect()->back()->with('success', 'Pembayaran berhasil dicatat.');
     }
 

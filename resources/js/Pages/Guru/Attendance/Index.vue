@@ -34,7 +34,7 @@ const now            = new Date();
 const isCurrentMonth = computed(() =>
     props.currentMonth === now.getMonth() + 1 && props.currentYear === now.getFullYear()
 );
-const todayStr = now.toISOString().slice(0, 10);
+const todayStr = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(now);
 
 const todayEntry = computed(() => props.calendar.find(e => e.date === todayStr) ?? null);
 

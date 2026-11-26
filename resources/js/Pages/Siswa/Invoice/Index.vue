@@ -1,7 +1,7 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Modal from '@/Components/Modal.vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref, computed, inject, onMounted } from 'vue';
 
 const addToast = inject('addToast', () => {});
@@ -48,6 +48,7 @@ const submitCash = () => {
 
 // ── Midtrans payment ──────────────────────────────────────────────────────────
 const paying = ref(null);
+const verifying = ref(false);
 
 const payOnline = async () => {
     const invoice = methodTarget.value;
@@ -71,8 +72,13 @@ const payOnline = async () => {
 
             window.snap.pay(data.snap_token, {
                 onSuccess: () => {
-                    paying.value = null;
-                    window.location.href = `${finishBase}?order_id=${orderId}&transaction_status=settlement`;
+                    verifying.value = true;
+                    router.get(finishBase, { order_id: orderId, transaction_status: 'settlement' }, {
+                        onFinish: () => {
+                            verifying.value = false;
+                            paying.value = null;
+                        },
+                    });
                 },
                 onPending: () => {
                     paying.value = null;
@@ -122,7 +128,7 @@ const filteredInvoices = computed(() => {
 </script>
 
 <template>
-    <AppLayout>
+    <AppLayout :loading-message="verifying ? 'Memverifikasi pembayaran…' : ''">
         <Head title="Tagihan" />
 
         <template #title>
@@ -223,14 +229,15 @@ const filteredInvoices = computed(() => {
             </div>
 
             <!-- ── Search bar ─────────────────────────────────────────────── -->
-            <div v-if="invoices.length > 0" class="relative">
-                <svg class="pointer-events-none absolute left-4 top-1/2 size-4.5 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+            <label v-if="invoices.length > 0" for="invoice-search" class="text-sm font-medium text-slate-700">Cari jenis tagihan</label>
+                    <div v-if="invoices.length > 0" class="relative">
+                <svg class="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                 </svg>
                 <input
                     v-model="search"
                     type="search"
-                    placeholder="Cari jenis tagihan..."
+                    id="invoice-search" placeholder="Cari jenis tagihan..."
                     class="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-700 placeholder-slate-400 shadow-sm outline-none transition-all duration-200 focus:border-rose-400 focus:bg-white focus:shadow-md focus:ring-4 focus:ring-rose-400/15"
                 />
             </div>

@@ -33,12 +33,18 @@ class StudentsImportPreview
         $rows   = [];
         $errors = [];
 
+        $seen = [];
         foreach ($rawRows as $i => $raw) {
             $rowNum = $i + 2; // +2 because row 1 = header
             if ($this->isEmptyRow($raw)) continue;
 
             $row    = $this->mapRow($raw, $colMap);
             $rowErrors = $this->validateRow($row, $rowNum);
+
+            if (isset($seen[$row['nisn']])) {
+                $rowErrors[] = ['row' => $rowNum, 'field' => 'nisn', 'message' => "Baris {$rowNum}: NISN berulang di file ini"];
+            }
+            $seen[$row['nisn']] = true;
 
             if (!empty($rowErrors)) {
                 foreach ($rowErrors as $e) {
@@ -192,7 +198,7 @@ class StudentsImportPreview
             $errors[] = ['row' => $rowNum, 'field' => 'grade', 'message' => "Baris {$rowNum}: Kelas harus antara 1–6"];
         }
 
-        if (!empty($row['gender']) && !in_array($row['gender'], ['L', 'P'], true)) {
+        if (!in_array($row['gender'], ['L', 'P'], true)) {
             $errors[] = ['row' => $rowNum, 'field' => 'gender', 'message' => "Baris {$rowNum}: Jenis kelamin harus Laki-laki atau Perempuan"];
         }
 

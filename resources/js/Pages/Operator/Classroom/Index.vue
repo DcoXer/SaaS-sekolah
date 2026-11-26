@@ -104,7 +104,7 @@ const gradeOptions = [1,2,3,4,5,6].map(g => ({ value: g, label: `Kelas ${g}` }))
                 </div>
                 <button
                     @click="openCreate"
-                    class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary-500 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-[background-color] duration-150 hover:bg-primary-600"
+                    class="inline-flex self-start shrink-0 items-center gap-1.5 rounded-lg bg-primary-500 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-[background-color] duration-150 hover:bg-primary-600"
                 >
                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -126,20 +126,10 @@ const gradeOptions = [1,2,3,4,5,6].map(g => ({ value: g, label: `Kelas ${g}` }))
                         class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none transition-[border-color,box-shadow] focus:border-primary-400 focus:bg-white focus:ring-2 focus:ring-primary-400/20"
                     />
                 </div>
-                <div class="h-5 w-px bg-slate-200"/>
-                <div class="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
-                    <button
-                        v-for="opt in [{ value: '', label: 'Semua' }, ...([1,2,3,4,5,6].map(g => ({ value: String(g), label: `Kelas ${g}` })))]"
-                        :key="opt.value"
-                        @click="filterGrade = opt.value"
-                        :class="filterGrade === opt.value
-                            ? 'bg-white text-slate-800 shadow-sm'
-                            : 'text-slate-500 hover:text-slate-700'"
-                        class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150"
-                    >
-                        {{ opt.label }}
-                    </button>
-                </div>
+                <FilterSelect
+                    v-model="filterGrade"
+                    :options="[{ value: '', label: 'Semua Kelas' }, ...[1, 2, 3, 4, 5, 6].map(g => ({ value: String(g), label: `Kelas ${g}` }))]"
+                />
             </div>
 
             <!-- Empty state -->

@@ -1,8 +1,11 @@
 <script setup>
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
 import JsonLd from '@/Components/JsonLd.vue';
+
+defineOptions({ layout: PublicLayout });
 
 const props = defineProps({
     school:           { type: Object,  default: null },

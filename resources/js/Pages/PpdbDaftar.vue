@@ -1,9 +1,14 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, nextTick } from 'vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
+import FilterSelect from '@/Components/FilterSelect.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
 
+defineOptions({ layout: PublicLayout });
+
 const props = defineProps({
+    birthDateLimits: { type: Object, required: true },
     setting:        { type: Object,  default: null },
     school:         { type: Object,  default: null },
     serverDate:     { type: String,  default: null },
@@ -14,8 +19,8 @@ const props = defineProps({
 
 const isOpen = computed(() => {
     if (!props.setting?.is_open) return false;
-    return props.serverDate >= props.setting.registration_start
-        && props.serverDate <= props.setting.registration_end;
+    return props.serverDate >= props.setting.registration_start.slice(0, 10)
+        && props.serverDate <= props.setting.registration_end.slice(0, 10);
 });
 
 // ── Steps
@@ -140,6 +145,27 @@ const form = useForm({
 
 // Validasi lokal per step sebelum lanjut (UX biar error muncul lebih awal)
 const localErrors = ref({});
+const fieldsByStep = [
+    ['full_name', 'nik_siswa', 'no_kk', 'birth_place', 'birth_date', 'gender', 'religion', 'previous_school'],
+    requiredByStep[2],
+    ['father_name', 'father_phone', 'father_nik', 'mother_name', 'mother_phone', 'mother_nik'],
+    ['parent_phone', 'parent_email', 'photo', 'document_kk', 'document_akta'],
+];
+const registrationForm = ref(null);
+const errorBanner = ref(null);
+const focusField = async (field) => {
+    await nextTick();
+    const input = registrationForm.value?.elements.namedItem(field);
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: 'center' });
+};
+
+for (const field of fieldsByStep.flat()) {
+    watch(() => form[field], () => {
+        delete localErrors.value[field];
+        if (form.errors[field]) form.clearErrors(field);
+    });
+}
 
 const validateStep = (step) => {
     const errors = {};
@@ -147,13 +173,19 @@ const validateStep = (step) => {
     for (const f of required) {
         if (!form[f]) errors[f] = 'Wajib diisi.';
     }
+    if (step === 1 && form.birth_date && (form.birth_date < props.birthDateLimits.min || form.birth_date > props.birthDateLimits.max)) {
+        const displayDate = iso => new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { dateStyle: 'long' });
+        errors.birth_date = `Pilih tanggal lahir antara ${displayDate(props.birthDateLimits.min)} dan ${displayDate(props.birthDateLimits.max)}.`;
+    }
     if (step === 4) {
         if (!form.photo)         errors.photo         = 'Foto siswa wajib diunggah.';
         if (!form.document_kk)   errors.document_kk   = 'Kartu Keluarga wajib diunggah.';
         if (!form.document_akta) errors.document_akta = 'Akta lahir wajib diunggah.';
     }
     localErrors.value = errors;
-    return Object.keys(errors).length === 0;
+    const invalid = fieldsByStep[step - 1].find(field => errors[field] || form.errors[field]);
+    if (invalid) focusField(invalid);
+    return !invalid;
 };
 
 const nextStep = () => {
@@ -175,7 +207,20 @@ const goToStep = (step) => {
 };
 
 const submit = () => {
-    form.post(route('ppdb.store'), { forceFormData: true });
+    if (currentStep.value < TOTAL_STEPS) return nextStep();
+    form.post(route('ppdb.store'), {
+        forceFormData: true,
+        onError: async errors => {
+            const step = fieldsByStep.findIndex(fields => fields.some(field => errors[field]));
+            if (step >= 0) {
+                currentStep.value = step + 1;
+                await focusField(fieldsByStep[step].find(field => errors[field]));
+            } else {
+                await nextTick();
+                errorBanner.value?.focus();
+            }
+        },
+    });
 };
 
 // ── Helpers untuk review
@@ -213,17 +258,15 @@ const inputCls = (f) => [
     'w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition-colors focus:border-amber-400 focus:ring-2 focus:ring-amber-100',
     err(f) ? 'border-red-300 bg-red-50' : 'border-slate-200',
 ];
-const selectCls = (f) => [
-    'w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition-colors bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100',
-    err(f) ? 'border-red-300 bg-red-50' : 'border-slate-200',
+const genderOptions = [{ value: 'male', label: 'Laki-laki' }, { value: 'female', label: 'Perempuan' }];
+const religionOptions = [
+    { value: '', label: 'Pilih agama (opsional)' },
+    ...['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'].map(label => ({ value: label, label })),
 ];
-const wilayahCls = (f, disabled) => [
-    'w-full rounded-xl border px-4 py-2.5 text-sm outline-none bg-white transition-colors',
-    disabled
-        ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed opacity-60'
-        : 'focus:border-amber-400 focus:ring-2 focus:ring-amber-100 cursor-pointer',
-    !disabled && err(f) ? 'border-red-300 bg-red-50' : '',
-];
+const regionOptions = (regions, useName = false) => regions.map(({ id, name }) => ({
+    value: useName ? name : id,
+    label: name,
+}));
 </script>
 
 <template>
@@ -303,18 +346,18 @@ const wilayahCls = (f, disabled) => [
             </div>
 
             <!-- Error server global -->
-            <div v-if="form.errors.form" class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5">
+            <div v-if="form.errors.form" ref="errorBanner" tabindex="-1" role="alert" class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5">
                 <svg class="mt-0.5 size-4 shrink-0 text-red-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
                 <p class="text-sm text-red-600">{{ form.errors.form }}</p>
             </div>
 
-            <form @submit.prevent="submit">
+            <form ref="registrationForm" @submit.prevent="submit">
 
                 <!-- ══ STEP 1: Data Calon Siswa ══ -->
                 <Transition name="slide" mode="out-in">
                 <div v-if="currentStep === 1" key="step1"
-                    class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex items-center gap-3 border-b border-slate-100 bg-amber-50 px-6 py-4">
+                    class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex items-center gap-3 rounded-t-2xl border-b border-slate-100 bg-amber-50 px-6 py-4">
                         <div class="flex size-8 items-center justify-center rounded-full bg-amber-500">
                             <svg class="size-4 text-white" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
@@ -328,49 +371,45 @@ const wilayahCls = (f, disabled) => [
                     <div class="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
                         <div class="sm:col-span-2">
                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Nama Lengkap <span class="text-red-500">*</span></label>
-                            <input v-model="form.full_name" type="text" placeholder="Sesuai akta kelahiran" :class="inputCls('full_name')"/>
+                            <input name="full_name" v-model="form.full_name" type="text" placeholder="Sesuai akta kelahiran" :class="inputCls('full_name')"/>
                             <p v-if="err('full_name')" class="mt-1 text-xs text-red-500">{{ err('full_name') }}</p>
                         </div>
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">NIK Siswa</label>
-                            <input v-model="form.nik_siswa" type="text" maxlength="16" placeholder="16 digit NIK" :class="inputCls('nik_siswa')"/>
+                            <input name="nik_siswa" v-model="form.nik_siswa" type="text" maxlength="16" placeholder="16 digit NIK" :class="inputCls('nik_siswa')"/>
                             <p v-if="err('nik_siswa')" class="mt-1 text-xs text-red-500">{{ err('nik_siswa') }}</p>
                         </div>
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">No. Kartu Keluarga <span class="text-red-500">*</span></label>
-                            <input v-model="form.no_kk" type="text" maxlength="16" placeholder="16 digit No. KK" :class="inputCls('no_kk')"/>
+                            <input name="no_kk" v-model="form.no_kk" type="text" maxlength="16" placeholder="16 digit No. KK" :class="inputCls('no_kk')"/>
                             <p v-if="err('no_kk')" class="mt-1 text-xs text-red-500">{{ err('no_kk') }}</p>
                         </div>
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Tempat Lahir <span class="text-red-500">*</span></label>
-                            <input v-model="form.birth_place" type="text" placeholder="Kota kelahiran" :class="inputCls('birth_place')"/>
+                            <input name="birth_place" v-model="form.birth_place" type="text" placeholder="Kota kelahiran" :class="inputCls('birth_place')"/>
                             <p v-if="err('birth_place')" class="mt-1 text-xs text-red-500">{{ err('birth_place') }}</p>
                         </div>
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Tanggal Lahir <span class="text-red-500">*</span></label>
-                            <input v-model="form.birth_date" type="date" :class="inputCls('birth_date')"/>
-                            <p v-if="err('birth_date')" class="mt-1 text-xs text-red-500">{{ err('birth_date') }}</p>
+                            <input name="birth_date" :min="birthDateLimits.min" :max="birthDateLimits.max" aria-describedby="birth-date-error" v-model="form.birth_date" type="date" :class="inputCls('birth_date')"/>
+                            <p id="birth-date-error" role="alert" v-if="err('birth_date')" class="mt-1 text-xs text-red-500">{{ err('birth_date') }}</p>
                         </div>
                         <div>
-                            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Jenis Kelamin <span class="text-red-500">*</span></label>
-                            <select v-model="form.gender" :class="selectCls('gender')">
-                                <option value="">-- Pilih --</option>
-                                <option value="male">Laki-laki</option>
-                                <option value="female">Perempuan</option>
-                            </select>
+                            <label for="gender" class="mb-1.5 block text-xs font-semibold text-slate-700">Jenis Kelamin <span class="text-red-500">*</span></label>
+                            <FilterSelect name="gender" v-model="form.gender" block :options="genderOptions"
+                                placeholder="Pilih jenis kelamin" :has-error="!!err('gender')" />
                             <p v-if="err('gender')" class="mt-1 text-xs text-red-500">{{ err('gender') }}</p>
                         </div>
                         <div>
-                            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Agama</label>
-                            <select v-model="form.religion" :class="selectCls('religion')">
-                                <option value="">-- Pilih --</option>
-                                <option>Islam</option><option>Kristen</option><option>Katolik</option>
-                                <option>Hindu</option><option>Buddha</option><option>Konghucu</option>
-                            </select>
+                            <label for="religion" class="mb-1.5 block text-xs font-semibold text-slate-700">Agama</label>
+                            <FilterSelect name="religion" v-model="form.religion" block :options="religionOptions"
+                                 :has-error="!!err('religion')" />
+                            <p v-if="err('religion')" class="mt-1 text-xs text-red-500">{{ err('religion') }}</p>
                         </div>
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Asal TK / RA</label>
-                            <input v-model="form.previous_school" type="text" placeholder="Nama sekolah asal (opsional)" :class="inputCls('previous_school')"/>
+                            <input name="previous_school" v-model="form.previous_school" type="text" placeholder="Nama sekolah asal (opsional)" :class="inputCls('previous_school')"/>
+                            <p v-if="err('previous_school')" class="mt-1 text-xs text-red-500">{{ err('previous_school') }}</p>
                         </div>
                     </div>
                 </div>
@@ -379,8 +418,8 @@ const wilayahCls = (f, disabled) => [
                 <!-- ══ STEP 2: Alamat ══ -->
                 <Transition name="slide" mode="out-in">
                 <div v-if="currentStep === 2" key="step2"
-                    class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex items-center gap-3 border-b border-slate-100 bg-amber-50 px-6 py-4">
+                    class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex items-center gap-3 rounded-t-2xl border-b border-slate-100 bg-amber-50 px-6 py-4">
                         <div class="flex size-8 items-center justify-center rounded-full bg-amber-500">
                             <svg class="size-4 text-white" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
@@ -393,40 +432,32 @@ const wilayahCls = (f, disabled) => [
                     </div>
                     <div class="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Provinsi <span class="text-red-500">*</span></label>
-                            <select v-model="selectedProvince" :class="selectCls('province')">
-                                <option value="">-- Pilih Provinsi --</option>
-                                <option v-for="p in provinces" :key="p.id" :value="p.id">{{ p.name }}</option>
-                            </select>
+                            <label for="province" class="mb-1.5 block text-xs font-semibold text-slate-700">Provinsi <span class="text-red-500">*</span></label>
+                            <FilterSelect name="province" v-model="selectedProvince" block :options="regionOptions(provinces)"
+                                placeholder="Pilih provinsi" :has-error="!!err('province')" />
                             <p v-if="err('province')" class="mt-1 text-xs text-red-500">{{ err('province') }}</p>
                         </div>
                         <div>
-                            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Kabupaten / Kota <span class="text-red-500">*</span></label>
-                            <select v-model="selectedRegency" :disabled="!selectedProvince || loadingRegency" :class="wilayahCls('regency', !selectedProvince || loadingRegency)">
-                                <option value="">{{ loadingRegency ? 'Memuat...' : '-- Pilih Kab/Kota --' }}</option>
-                                <option v-for="r in regencies" :key="r.id" :value="r.id">{{ r.name }}</option>
-                            </select>
+                            <label for="regency" class="mb-1.5 block text-xs font-semibold text-slate-700">Kabupaten / Kota <span class="text-red-500">*</span></label>
+                            <FilterSelect name="regency" v-model="selectedRegency" block :options="regionOptions(regencies)"
+                                :disabled="!selectedProvince || loadingRegency" :placeholder="loadingRegency ? 'Memuat kabupaten/kota...' : !selectedProvince ? 'Pilih provinsi dahulu' : 'Pilih kabupaten/kota'" :has-error="!!err('regency')" />
                             <p v-if="err('regency')" class="mt-1 text-xs text-red-500">{{ err('regency') }}</p>
                         </div>
                         <div>
-                            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Kecamatan <span class="text-red-500">*</span></label>
-                            <select v-model="selectedDistrict" :disabled="!selectedRegency || loadingDistrict" :class="wilayahCls('district', !selectedRegency || loadingDistrict)">
-                                <option value="">{{ loadingDistrict ? 'Memuat...' : '-- Pilih Kecamatan --' }}</option>
-                                <option v-for="d in districts" :key="d.id" :value="d.id">{{ d.name }}</option>
-                            </select>
+                            <label for="district" class="mb-1.5 block text-xs font-semibold text-slate-700">Kecamatan <span class="text-red-500">*</span></label>
+                            <FilterSelect name="district" v-model="selectedDistrict" block :options="regionOptions(districts)"
+                                :disabled="!selectedRegency || loadingDistrict" :placeholder="loadingDistrict ? 'Memuat kecamatan...' : !selectedRegency ? 'Pilih kabupaten/kota dahulu' : 'Pilih kecamatan'" :has-error="!!err('district')" />
                             <p v-if="err('district')" class="mt-1 text-xs text-red-500">{{ err('district') }}</p>
                         </div>
                         <div>
-                            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Kelurahan / Desa <span class="text-red-500">*</span></label>
-                            <select v-model="form.village" :disabled="!selectedDistrict || loadingVillage" :class="wilayahCls('village', !selectedDistrict || loadingVillage)">
-                                <option value="">{{ loadingVillage ? 'Memuat...' : '-- Pilih Kelurahan --' }}</option>
-                                <option v-for="v in villages" :key="v.id" :value="v.name">{{ v.name }}</option>
-                            </select>
+                            <label for="village" class="mb-1.5 block text-xs font-semibold text-slate-700">Kelurahan / Desa <span class="text-red-500">*</span></label>
+                            <FilterSelect name="village" v-model="form.village" block :options="regionOptions(villages, true)"
+                                :disabled="!selectedDistrict || loadingVillage" :placeholder="loadingVillage ? 'Memuat kelurahan/desa...' : !selectedDistrict ? 'Pilih kecamatan dahulu' : 'Pilih kelurahan/desa'" :has-error="!!err('village')" />
                             <p v-if="err('village')" class="mt-1 text-xs text-red-500">{{ err('village') }}</p>
                         </div>
                         <div class="sm:col-span-2">
                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Detail Alamat (Jalan / RT / RW / No. Rumah) <span class="text-red-500">*</span></label>
-                            <textarea v-model="form.address" rows="3" placeholder="Contoh: Jl. Mawar No. 12, RT 03/RW 05" :class="[...inputCls('address'), 'resize-none']"/>
+                            <textarea name="address" v-model="form.address" rows="3" placeholder="Contoh: Jl. Mawar No. 12, RT 03/RW 05" :class="[...inputCls('address'), 'resize-none']"/>
                             <p v-if="err('address')" class="mt-1 text-xs text-red-500">{{ err('address') }}</p>
                         </div>
                     </div>
@@ -459,16 +490,17 @@ const wilayahCls = (f, disabled) => [
                             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 <div class="sm:col-span-2">
                                     <label class="mb-1.5 block text-xs font-semibold text-slate-700">Nama Ayah <span class="text-red-500">*</span></label>
-                                    <input v-model="form.father_name" type="text" :class="inputCls('father_name')"/>
+                                    <input name="father_name" v-model="form.father_name" type="text" :class="inputCls('father_name')"/>
                                     <p v-if="err('father_name')" class="mt-1 text-xs text-red-500">{{ err('father_name') }}</p>
                                 </div>
                                 <div>
                                     <label class="mb-1.5 block text-xs font-semibold text-slate-700">No. HP Ayah</label>
-                                    <input v-model="form.father_phone" type="tel" placeholder="08xx-xxxx-xxxx" :class="inputCls('father_phone')"/>
+                                    <input name="father_phone" v-model="form.father_phone" type="tel" placeholder="08xx-xxxx-xxxx" :class="inputCls('father_phone')"/>
+                                    <p v-if="err('father_phone')" class="mt-1 text-xs text-red-500">{{ err('father_phone') }}</p>
                                 </div>
                                 <div class="sm:col-span-3">
                                     <label class="mb-1.5 block text-xs font-semibold text-slate-700">NIK Ayah <span class="text-red-500">*</span></label>
-                                    <input v-model="form.father_nik" type="text" maxlength="16" placeholder="16 digit NIK" :class="inputCls('father_nik')"/>
+                                    <input name="father_nik" v-model="form.father_nik" type="text" maxlength="16" placeholder="16 digit NIK" :class="inputCls('father_nik')"/>
                                     <p v-if="err('father_nik')" class="mt-1 text-xs text-red-500">{{ err('father_nik') }}</p>
                                 </div>
                             </div>
@@ -483,16 +515,17 @@ const wilayahCls = (f, disabled) => [
                             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 <div class="sm:col-span-2">
                                     <label class="mb-1.5 block text-xs font-semibold text-slate-700">Nama Ibu <span class="text-red-500">*</span></label>
-                                    <input v-model="form.mother_name" type="text" :class="inputCls('mother_name')"/>
+                                    <input name="mother_name" v-model="form.mother_name" type="text" :class="inputCls('mother_name')"/>
                                     <p v-if="err('mother_name')" class="mt-1 text-xs text-red-500">{{ err('mother_name') }}</p>
                                 </div>
                                 <div>
                                     <label class="mb-1.5 block text-xs font-semibold text-slate-700">No. HP Ibu</label>
-                                    <input v-model="form.mother_phone" type="tel" placeholder="08xx-xxxx-xxxx" :class="inputCls('mother_phone')"/>
+                                    <input name="mother_phone" v-model="form.mother_phone" type="tel" placeholder="08xx-xxxx-xxxx" :class="inputCls('mother_phone')"/>
+                                    <p v-if="err('mother_phone')" class="mt-1 text-xs text-red-500">{{ err('mother_phone') }}</p>
                                 </div>
                                 <div class="sm:col-span-3">
                                     <label class="mb-1.5 block text-xs font-semibold text-slate-700">NIK Ibu <span class="text-red-500">*</span></label>
-                                    <input v-model="form.mother_nik" type="text" maxlength="16" placeholder="16 digit NIK" :class="inputCls('mother_nik')"/>
+                                    <input name="mother_nik" v-model="form.mother_nik" type="text" maxlength="16" placeholder="16 digit NIK" :class="inputCls('mother_nik')"/>
                                     <p v-if="err('mother_nik')" class="mt-1 text-xs text-red-500">{{ err('mother_nik') }}</p>
                                 </div>
                             </div>
@@ -521,12 +554,12 @@ const wilayahCls = (f, disabled) => [
                         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                             <div>
                                 <label class="mb-1.5 block text-xs font-semibold text-slate-700">No. WhatsApp Aktif <span class="text-red-500">*</span></label>
-                                <input v-model="form.parent_phone" type="tel" placeholder="08xx-xxxx-xxxx" :class="inputCls('parent_phone')"/>
+                                <input name="parent_phone" v-model="form.parent_phone" type="tel" placeholder="08xx-xxxx-xxxx" :class="inputCls('parent_phone')"/>
                                 <p v-if="err('parent_phone')" class="mt-1 text-xs text-red-500">{{ err('parent_phone') }}</p>
                             </div>
                             <div>
                                 <label class="mb-1.5 block text-xs font-semibold text-slate-700">Email Kontak <span class="text-xs font-normal text-slate-400">(opsional)</span></label>
-                                <input v-model="form.parent_email" type="email" placeholder="email@contoh.com" :class="inputCls('parent_email')"/>
+                                <input name="parent_email" v-model="form.parent_email" type="email" placeholder="email@contoh.com" :class="inputCls('parent_email')"/>
                                 <p v-if="err('parent_email')" class="mt-1 text-xs text-red-500">{{ err('parent_email') }}</p>
                             </div>
                         </div>
@@ -549,7 +582,7 @@ const wilayahCls = (f, disabled) => [
                                         : fileNames[doc.field]
                                             ? 'border-primary-400 bg-primary-50'
                                             : 'border-slate-200 hover:border-amber-400 hover:bg-amber-50'">
-                                    <input type="file" :accept="doc.accept" class="sr-only"
+                                    <input type="file" :name="doc.field" :accept="doc.accept" class="sr-only"
                                         @change="handleFileChange(doc.field, $event)"/>
 
                                     <!-- Uploaded state -->

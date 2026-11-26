@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
+import FilterSelect from '@/Components/FilterSelect.vue';
 import Modal from '@/Components/Modal.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -215,20 +216,10 @@ const positionConfig = {
                         class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none transition-[border-color,box-shadow] focus:border-primary-400 focus:bg-white focus:ring-2 focus:ring-primary-400/20"
                     />
                 </div>
-                <div class="h-5 w-px bg-slate-200"/>
-                <div class="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
-                    <button
-                        v-for="opt in [{ value: '', label: 'Semua' }, { value: 'guru_kelas', label: 'Guru Kelas' }, { value: 'guru_bidang', label: 'Guru Bidang' }]"
-                        :key="opt.value"
-                        @click="filterType = opt.value"
-                        :class="filterType === opt.value
-                            ? 'bg-white text-slate-800 shadow-sm'
-                            : 'text-slate-500 hover:text-slate-700'"
-                        class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150"
-                    >
-                        {{ opt.label }}
-                    </button>
-                </div>
+                <FilterSelect
+                    v-model="filterType"
+                    :options="[{ value: '', label: 'Semua Tipe' }, { value: 'guru_kelas', label: 'Guru Kelas' }, { value: 'guru_bidang', label: 'Guru Bidang' }]"
+                />
             </div>
 
             <!-- Empty state -->

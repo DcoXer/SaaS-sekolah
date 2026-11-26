@@ -44,6 +44,18 @@ class ReportCardController extends Controller
             'classrooms'      => $this->classroomService->getAll(),
             'activeYear'      => $activeYear,
             'reportCardStats' => $stats,
+            'cards' => ReportCard::with('student:id,name')->where('academic_year_id', $activeYear?->id)
+                ->get(['id', 'student_id', 'classroom_id', 'semester', 'status']),
+        ]);
+    }
+
+    public function review(ReportCard $reportCard): Response
+    {
+        return Inertia::render('Siswa/ReportCard/Show', [
+            'review' => true,
+            'reportCard' => $reportCard->load('student', 'classroom', 'notes'),
+            'activeYear' => $reportCard->academicYear,
+            'reportData' => $this->service->reportData($reportCard),
         ]);
     }
 

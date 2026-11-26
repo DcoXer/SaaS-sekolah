@@ -27,7 +27,7 @@ class SendHonorariumSlipJob implements ShouldQueue
     {
         $honorarium = TeacherHonorarium::with(['teacher.user', 'academicYear'])->find($this->honorariumId);
 
-        if (!$honorarium) return;
+        if (!$honorarium || $honorarium->status !== 'paid') return;
 
         $phone = $honorarium->teacher->phone ?? null;
         if (empty($phone)) {

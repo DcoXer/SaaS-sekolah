@@ -18,6 +18,7 @@ class FinancialReportService
     {
         $invoices = Invoice::with([
                 'paymentType',
+                'ppdbRegistration',
                 'payments',
                 'student',
                 'student.classrooms' => fn ($q) => $q->wherePivot('academic_year_id', $academicYear->id),
@@ -39,8 +40,8 @@ class FinancialReportService
             $totalPaid   = $group->sum(fn ($inv) => $inv->payments->sum('amount'));
 
             $summaryRows[] = [
-                'name'         => $type->name,
-                'cycle'        => $type->cycle,
+                'name'         => $type?->name ?? 'Uang Masuk PPDB',
+                'cycle'        => $type?->cycle ?? 'once',
                 'invoiceCount' => $group->count(),
                 'totalAmount'  => (int) $totalAmount,
                 'totalPaid'    => (int) $totalPaid,
@@ -70,12 +71,12 @@ class FinancialReportService
 
             $invoiceRows = $group->sortBy('student.name')->values()->map(function ($inv, $i) {
                 $paid      = $inv->payments->sum('amount');
-                $classroom = $inv->student->classrooms->first()?->name ?? '-';
+                $classroom = $inv->student?->classrooms?->first()?->name ?? '-';
 
                 return [
                     'no'        => $i + 1,
                     'nis'       => $inv->student->nis ?? '-',
-                    'name'      => $inv->student->name ?? '-',
+                    'name'      => $inv->student->name ?? $inv->ppdbRegistration->full_name ?? '-',
                     'classroom' => $classroom,
                     'amount'    => (int) $inv->amount,
                     'paid'      => (int) $paid,
@@ -84,7 +85,7 @@ class FinancialReportService
                 ];
             })->values()->toArray();
 
-            $this->buildPaymentTypeSheet($spreadsheet, $type->name, $type->cycle, $academicYear->name, $invoiceRows);
+            $this->buildPaymentTypeSheet($spreadsheet, $type?->name ?? 'Uang Masuk PPDB', $type?->cycle ?? 'once', $academicYear->name, $invoiceRows);
         }
 
         return $spreadsheet;

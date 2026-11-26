@@ -1,0 +1,38 @@
+- generic [ref=f4e3]:
+  - generic [ref=f4e4]:
+    - generic [ref=f4e5]: SiManSek
+    - generic [ref=f4e10]:
+      - generic [ref=f4e11]: Sistem Aktif
+      - heading "Manajemen sekolah lebih mudah." [level=1] [ref=f4e14]: Manajemen sekolahlebih mudah.
+      - paragraph [ref=f4e15]: Platform digital untuk SD/MI — dari nilai harian hingga raport, tagihan, dan surat resmi.
+      - list [ref=f4e16]:
+        - listitem [ref=f4e17]: Kelola nilai & raport digital per semester
+        - listitem [ref=f4e20]: Tagihan SPP otomatis & pembayaran online
+        - listitem [ref=f4e23]: Persuratan dengan alur persetujuan digital
+    - paragraph [ref=f4e26]: © 2026 SiManSek
+  - generic [ref=f4e28]:
+    - generic [ref=f4e29]:
+      - heading "Selamat datang" [level=2] [ref=f4e30]
+      - paragraph [ref=f4e31]: Masuk dengan akun yang diberikan operator.
+    - generic [ref=f4e32]:
+      - generic [ref=f4e33]:
+        - generic [ref=f4e34]: Email
+        - textbox "Email" [ref=f4e36]:
+          - /placeholder: nama@sekolah.sch.id
+          - text: operator@sekolah.test
+      - generic [ref=f4e37]:
+        - generic [ref=f4e38]:
+          - generic [ref=f4e39]: Password
+          - link "Lupa password?" [ref=f4e40] [cursor=pointer]:
+            - /url: http://school-management.test/forgot-password
+        - generic [ref=f4e41]:
+          - textbox "Password" [ref=f4e42]:
+            - /placeholder: ••••••••
+            - text: password
+          - button "Tampilkan password" [ref=f4e43] [cursor=pointer]
+      - generic [ref=f4e46] [cursor=pointer]:
+        - checkbox "Ingat saya" [ref=f4e47]
+        - generic [ref=f4e48]: Ingat saya
+      - button "Memproses..." [disabled] [ref=f4e52]
+    - link "← Kembali ke halaman utama" [ref=f4e51] [cursor=pointer]:
+      - /url: /

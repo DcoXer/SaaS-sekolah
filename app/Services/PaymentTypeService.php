@@ -50,8 +50,7 @@ class PaymentTypeService
 
     /**
      * Generate SPP bulanan untuk seluruh tahun ajaran.
-     * Mengembalikan hanya PaymentType yang BARU dibuat (bukan yang sudah ada),
-     * agar controller hanya generate invoice untuk bulan yang baru.
+     * Sertakan bulan lama agar invoice yang belum terbentuk dapat dilengkapi.
      */
     public function generateMonthlySpp(AcademicYear $academicYear, int $amount): Collection
     {
@@ -59,13 +58,13 @@ class PaymentTypeService
         $end   = $academicYear->end_date->copy();
 
         $current  = $start->copy()->startOfMonth();
-        $newTypes = new Collection();
+        $monthlyTypes = new Collection();
 
         while ($current->lte($end)) {
             $name    = 'SPP ' . $current->isoFormat('MMMM YYYY');
             $dueDate = $current->copy()->endOfMonth();
 
-            [$paymentType, $created] = PaymentType::firstOrCreate(
+            $paymentType = PaymentType::firstOrCreate(
                 [
                     'academic_year_id' => $academicYear->id,
                     'name'             => $name,
@@ -80,13 +79,11 @@ class PaymentTypeService
                 ]
             );
 
-            if ($created) {
-                $newTypes->push($paymentType);
-            }
+            $monthlyTypes->push($paymentType);
 
             $current->addMonth();
         }
 
-        return $newTypes;
+        return $monthlyTypes;
     }
 }

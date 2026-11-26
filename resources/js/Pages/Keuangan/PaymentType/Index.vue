@@ -195,7 +195,7 @@ const resetFilters = () => {
                             <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" />
                             </svg>
-                            <span class="hidden sm:inline">Generate SPP</span>
+                            <span>Generate SPP</span>
                         </button>
                         <button
                             @click="openCreate"
@@ -259,6 +259,7 @@ const resetFilters = () => {
 
                 <!-- Filter bar -->
                 <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
+                    <label for="invoice-search" class="text-sm font-medium text-slate-700">Cari nama tagihan</label>
                     <div class="relative flex-1 min-w-[180px]">
                         <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803 7.5 7.5 0 0016.803 15.803z"/>
@@ -266,7 +267,7 @@ const resetFilters = () => {
                         <input
                             v-model="search"
                             type="search"
-                            placeholder="Cari nama tagihan..."
+                            id="invoice-search" placeholder="Cari nama tagihan..."
                             class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none transition-[border-color,box-shadow] focus:border-primary-400 focus:bg-white focus:ring-2 focus:ring-primary-400/20"
                         />
                     </div>

@@ -7,13 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
     'student_id', 'classroom_id', 'academic_year_id',
-    'semester', 'status', 'verify_code', 'approved_at', 'approved_by',
+    'grade_snapshot', 'semester', 'status', 'verify_code', 'approved_at', 'approved_by',
 ])]
 class ReportCard extends Model
 {
     protected function casts(): array
     {
         return [
+            'grade_snapshot' => 'array',
             'approved_at' => 'datetime',
         ];
     }

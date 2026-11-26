@@ -86,7 +86,7 @@ function shortDate(dateStr) {
                     </div>
                     <!-- Text -->
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm font-medium text-orange-100">{{ greeting }} 👋</p>
+                        <p class="text-sm font-medium text-orange-100">{{ greeting }},</p>
                         <h2 class="truncate text-xl font-extrabold text-white leading-tight">{{ user.name }}</h2>
                         <div class="mt-1.5 flex flex-wrap items-center gap-2">
                             <span class="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm">

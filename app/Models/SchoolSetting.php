@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
     'address', 'phone', 'email', 'website',
     'latitude', 'longitude', 'attendance_radius',
     'description', 'vision', 'mission', 'history',
-    'logo', 'stamp',
+    'logo', 'stamp', 'about_photo', 'founded_year', 'profile_badge',
     'hero_welcome', 'hero_tentang', 'hero_galeri', 'hero_ekskul',
     'primary_color',
 ])]

@@ -1,7 +1,10 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
+
+defineOptions({ layout: PublicLayout });
 
 const props = defineProps({
     posts:          { type: Object,  default: () => ({ data: [], links: [] }) },

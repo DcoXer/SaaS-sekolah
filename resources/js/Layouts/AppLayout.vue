@@ -2,7 +2,9 @@
 import { ref, computed, watch, onMounted, onUnmounted, provide } from 'vue';
 import { Head, Link, usePage, router } from '@inertiajs/vue3';
 import PwaInstall from '@/Components/PwaInstall.vue';
-import PageLoading from '@/Components/PageLoading.vue';
+import NavigationLoading from '@/Components/NavigationLoading.vue';
+
+defineProps({ loadingMessage: { type: String, default: '' } });
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
@@ -106,7 +108,7 @@ const userInitials = computed(() => {
 
 const logout = () => router.post(route('logout'));
 
-// ── Notifications ─────────────────────────────────────────────────────────────
+// Notifications 
 const notifData   = ref(null); // null = pakai data dari Inertia props (initial load)
 const notifications  = computed(() => notifData.value?.notifications ?? page.props.notifications ?? []);
 const unreadCount    = computed(() => notifData.value?.unreadCount   ?? page.props.unreadCount   ?? 0);
@@ -164,9 +166,7 @@ const handleOutsideClick = (e) => {
     }
 };
 
-// ── Page navigation loading ───────────────────────────────────────────────────
-const navigating = ref(false);
-let navTimeout = null;
+// Page navigation loading
 
 // Poll notifications every 30s — pakai fetch biasa agar tidak trigger Inertia progress bar
 let pollTimer = null;
@@ -178,22 +178,13 @@ onMounted(() => {
     document.addEventListener('click', handleOutsideClick);
     pollTimer = setInterval(pollNotifications, 30_000);
 
-    // Tampilkan loading overlay saat navigasi Inertia (delay 120ms agar fast nav tidak flicker)
-    router.on('start', () => {
-        navTimeout = setTimeout(() => { navigating.value = true; }, 120);
-    });
-    router.on('finish', () => {
-        clearTimeout(navTimeout);
-        navigating.value = false;
-    });
 });
 onUnmounted(() => {
     document.removeEventListener('click', handleOutsideClick);
     clearInterval(pollTimer);
-    clearTimeout(navTimeout);
 });
 
-// ── Toast system ─────────────────────────────────────────────────────────────
+// Toast system
 const toasts = ref([]);
 let toastSeq = 0;
 
@@ -261,9 +252,9 @@ const iconPaths = {
         <meta name="robots" content="noindex, nofollow">
     </Head>
 
-    <div class="flex h-screen overflow-hidden bg-slate-100 font-sans antialiased">
+    <div class="portal-layout flex min-h-dvh bg-slate-100 font-sans antialiased">
 
-        <!-- ── Mobile overlay ─────────────────────────────────────────────────── -->
+        <!-- Mobile overlay -->
         <Transition
             enter-from-class="opacity-0"
             enter-active-class="transition-opacity duration-200"
@@ -277,12 +268,12 @@ const iconPaths = {
             />
         </Transition>
 
-        <!-- ── SIDEBAR ──────────────────────────────────────────────────────────── -->
+        <!-- SIDEBAR -->
         <aside
             :class="[
                 'fixed inset-y-0 left-0 z-40 flex flex-col bg-[#0D1B2A] transition-transform duration-200',
-                'lg:relative lg:translate-x-0',
-                sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+                'lg:visible lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 lg:translate-x-0',
+                sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full',
                 collapsed   ? 'lg:w-[68px]'   : 'lg:w-[260px]',
                 'w-[260px]',
             ]"
@@ -311,7 +302,7 @@ const iconPaths = {
             </div>
 
             <!-- Nav -->
-            <nav class="flex-1 overflow-y-auto py-4 scrollbar-thin">
+            <nav class="flex-1 overflow-y-auto overscroll-contain py-4 scrollbar-thin">
                 <template v-for="item in navItems" :key="item.label || item.section">
 
                     <!-- Section label -->
@@ -421,11 +412,11 @@ const iconPaths = {
             </div>
         </aside>
 
-        <!-- ── MAIN ─────────────────────────────────────────────────────────────── -->
-        <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <!-- MAIN -->
+        <div class="flex min-w-0 flex-1 flex-col">
 
             <!-- Topbar -->
-            <header class="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 shadow-sm">
+            <header class="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 shadow-sm">
 
                 <!-- Mobile hamburger -->
                 <button
@@ -490,7 +481,7 @@ const iconPaths = {
                         >
                             <div
                                 v-if="notifOpen"
-                                class="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+                                class="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
                                 @click.stop
                             >
                                 <!-- Header -->
@@ -570,7 +561,7 @@ const iconPaths = {
             </header>
 
             <!-- Page content -->
-            <main class="min-h-0 flex-1 overflow-y-auto bg-slate-100 p-4 sm:p-6">
+            <main class="min-w-0 flex-1 overflow-x-auto bg-slate-100 p-4 sm:p-6">
                 <slot />
             </main>
         </div>
@@ -579,9 +570,9 @@ const iconPaths = {
     <PwaInstall />
 
     <!-- Navigation loading overlay -->
-    <PageLoading :show="navigating" overlay variant="spinner" text="Memuat..." />
+    <NavigationLoading :message="loadingMessage" />
 
-    <!-- ── Toast container ──────────────────────────────────────────────────── -->
+    <!-- Toast container -->
     <div
         class="fixed top-4 left-4 right-4 z-50 flex flex-col gap-2 pt-[env(safe-area-inset-top)] sm:top-5 sm:left-auto sm:right-5 sm:w-80"
         aria-live="polite"

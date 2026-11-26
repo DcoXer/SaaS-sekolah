@@ -32,8 +32,9 @@ class LetterController extends Controller
 
         return Inertia::render('Siswa/Letter/Index', [
             'letters'       => $this->service->getByStudent($student),
-            'notifications' => $this->service->getNotificationsForStudent($student),
+            'letterNotifications' => $this->service->getNotificationsForStudent($student),
             'templates'     => $this->templateService->getAll()
+                                   ->where('is_active', true)->where('letterType.is_active', true)
                                    ->where('letterType.category', 'keterangan')
                                    ->values(),
         ]);
@@ -43,7 +44,9 @@ class LetterController extends Controller
     {
         $user     = request()->user();
         $student  = $user->student;
-        $template = LetterTemplate::findOrFail($request->letter_template_id);
+        $template = LetterTemplate::where('is_active', true)
+            ->whereHas('letterType', fn ($q) => $q->where('is_active', true)->where('category', 'keterangan'))
+            ->findOrFail($request->letter_template_id);
 
         abort_if(!$student, 404);
 
@@ -88,6 +91,6 @@ class LetterController extends Controller
 
         $this->service->markAsRead($letter, $student);
 
-        return response()->json(['success' => true]);
+        return request()->header('X-Inertia') ? back() : response()->json(['success' => true]);
     }
 }

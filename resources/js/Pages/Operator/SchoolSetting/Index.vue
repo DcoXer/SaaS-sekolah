@@ -1,7 +1,7 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, useForm, router, usePage } from '@inertiajs/vue3';
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { applyPrimaryColor } from '@/utils/colorShades.js';
 
 const props = defineProps({
@@ -10,6 +10,7 @@ const props = defineProps({
 });
 
 const activeTab = ref('informasi');
+const errorSummary = ref(null);
 
 const tabs = [
     { key: 'informasi', label: 'Informasi' },
@@ -36,7 +37,13 @@ const form = useForm({
     vision:             props.setting?.vision             ?? '',
     mission:            props.setting?.mission            ?? '',
     history:            props.setting?.history            ?? '',
+    founded_year:       props.setting?.founded_year ?? '',
+    profile_badge:      props.setting?.profile_badge ?? '',
+    about_photo:        null,
+    remove_about_photo: false,
     logo:               null,
+    remove_logo: false,
+    remove_stamp: false,
     stamp:              null,
     primary_color:      props.setting?.primary_color ?? '#10b981',
 });
@@ -49,9 +56,9 @@ watch(() => form.primary_color, (hex) => {
 // Error badge per tab
 const tabErrors = computed(() => ({
     informasi: ['name','tagline','npsn','principal_name','principal_nip','address','phone','email','website'].some(k => form.errors[k]),
-    profil:    ['description','vision','mission','history'].some(k => form.errors[k]),
+    profil:    ['description','vision','mission','history','founded_year','profile_badge'].some(k => form.errors[k]),
     lokasi:    ['latitude','longitude','attendance_radius'].some(k => form.errors[k]),
-    media:     ['logo','stamp'].some(k => form.errors[k]),
+    media:     ['logo','stamp','about_photo'].some(k => form.errors[k]),
     tampilan:  ['primary_color'].some(k => form.errors[k]),
 }));
 
@@ -72,21 +79,32 @@ const colorPresets = [
 // ── Logo & Stempel preview ────────────────────────────────────────────────────
 const logoPreview  = ref(props.setting?.logo  ? `/storage/${props.setting.logo}`  : null);
 const stampPreview = ref(props.setting?.stamp ? `/storage/${props.setting.stamp}` : null);
+const savedAboutPhoto = computed(() => props.setting?.about_photo ? `/storage/${props.setting.about_photo}` : null);
+const aboutPreview = ref(null);
+watch(() => form.about_photo, (file, previous, onCleanup) => {
+    aboutPreview.value = file ? URL.createObjectURL(file) : null;
+    if (file) {
+        const url = aboutPreview.value;
+        onCleanup(() => URL.revokeObjectURL(url));
+    }
+});
 
 const onLogoChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    form.remove_logo = false;
     form.logo = file;
     logoPreview.value = URL.createObjectURL(file);
 };
 const onStampChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    form.remove_stamp = false;
     form.stamp = file;
     stampPreview.value = URL.createObjectURL(file);
 };
-const removeLogo  = () => { form.logo  = null; logoPreview.value  = null; };
-const removeStamp = () => { form.stamp = null; stampPreview.value = null; };
+const removeLogo  = () => { form.remove_logo = true; form.logo  = null; logoPreview.value  = null; };
+const removeStamp = () => { form.remove_stamp = true; form.stamp = null; stampPreview.value = null; };
 
 // ── Hero photos (multi-upload per page) ───────────────────────────────────────
 const heroPages = [
@@ -118,7 +136,19 @@ const deleteHero = (id) => {
 };
 
 const submit = () => {
-    form.post(route('operator.school-settings.save'), { forceFormData: true });
+    form.post(route('operator.school-settings.save'), {
+        preserveScroll: true,
+        onError: async () => {
+            const invalidTab = tabs.find(tab => tabErrors.value[tab.key]);
+            if (invalidTab) activeTab.value = invalidTab.key;
+            await nextTick();
+            errorSummary.value?.focus();
+        },
+        onSuccess: () => {
+            form.reset('logo', 'stamp', 'remove_logo', 'remove_stamp');
+            form.reset('about_photo', 'remove_about_photo');
+        },
+    });
 };
 
 // shared input class
@@ -140,7 +170,14 @@ const inp = (err) => [
             </div>
         </template>
 
-        <form @submit.prevent="submit" class="space-y-5">
+        <form novalidate @submit.prevent="submit" class="space-y-5">
+            <div v-if="form.hasErrors" ref="errorSummary" tabindex="-1" role="alert"
+                class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                <p class="font-semibold">Pengaturan belum tersimpan</p>
+                <ul class="mt-1 list-disc pl-5">
+                    <li v-for="(message, field) in form.errors" :key="field">{{ message }}</li>
+                </ul>
+            </div>
 
             <!-- ── Heading + Save ────────────────────────────────────────── -->
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -255,12 +292,21 @@ const inp = (err) => [
             <div v-show="activeTab === 'profil'" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div class="border-b border-slate-100 px-6 py-4">
                     <h3 class="text-sm font-bold text-slate-800">Profil Sekolah</h3>
-                    <p class="mt-0.5 text-xs text-slate-400">Ditampilkan di halaman Tentang Kami (publik).</p>
+                    <p class="mt-0.5 text-xs text-slate-400">Ditampilkan di Beranda dan halaman Tentang Kami.</p>
                 </div>
                 <div class="grid grid-cols-1 gap-5 px-6 py-5">
                     <div>
                         <label class="mb-1.5 block text-xs font-semibold text-slate-600">Deskripsi Singkat</label>
                         <textarea v-model="form.description" rows="3" placeholder="Gambaran umum sekolah..." :class="['resize-none', ...inp(form.errors.description)]" />
+                    </div>
+                    <div>
+                        <label for="founded-year" class="mb-1.5 block text-xs font-semibold text-slate-600">Tahun Berdiri</label>
+                        <input id="founded-year" v-model="form.founded_year" type="number" :class="inp(form.errors.founded_year)" />
+                        <p v-if="form.errors.founded_year" class="text-xs text-red-500">{{ form.errors.founded_year }}</p>
+                    </div>
+                    <div>
+                        <label for="profile-badge" class="mb-1.5 block text-xs font-semibold text-slate-600">Keterangan sekolah di atas nama pada Beranda</label>
+                        <input id="profile-badge" v-model="form.profile_badge" maxlength="100" placeholder="Misalnya jenjang atau akreditasi" :class="inp(form.errors.profile_badge)" />
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-semibold text-slate-600">Visi</label>
@@ -305,6 +351,16 @@ const inp = (err) => [
 
             <!-- ── Tab: Media ────────────────────────────────────────────── -->
             <div v-show="activeTab === 'media'" class="space-y-5">
+                <div class="space-y-3 rounded-xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
+                    <label for="about-photo" class="block text-sm font-bold text-slate-800">Foto Tentang Kami di Beranda</label>
+                    <p class="text-xs text-slate-500">Pilih foto potret JPG, PNG, atau WebP hingga 3 MB. Jika kosong, Beranda memakai foto dari galeri.</p>
+                    <img v-if="!form.remove_about_photo && (aboutPreview || savedAboutPhoto)" :src="aboutPreview || savedAboutPhoto" alt="Pratinjau foto Tentang Kami" class="aspect-[4/5] w-28 rounded-lg object-cover" />
+                    <input id="about-photo" type="file" accept="image/jpeg,image/png,image/webp" class="block max-w-full text-sm"
+                        @change="e => { if (e.target.files[0]) { form.about_photo = e.target.files[0]; form.remove_about_photo = false; } e.target.value = ''; }" />
+                    <button v-if="!form.remove_about_photo && (aboutPreview || savedAboutPhoto)" type="button" class="text-xs font-semibold text-red-600"
+                        @click="form.about_photo = null; form.remove_about_photo = true">Hapus foto Tentang Kami</button>
+                    <p v-if="form.errors.about_photo" class="text-xs text-red-500">{{ form.errors.about_photo }}</p>
+                </div>
 
                 <!-- Logo & Stempel -->
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

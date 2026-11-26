@@ -15,7 +15,7 @@ class InvoiceService
     {
         return Invoice::with('paymentType', 'payments', 'paymentRequest')
             ->where('student_id', $student->id)
-            ->where('academic_year_id', $academicYear->id)
+            ->where(fn ($query) => $query->where('academic_year_id', $academicYear->id)->orWhereNotNull('ppdb_registration_id'))
             ->orderBy('due_date')
             ->get();
     }

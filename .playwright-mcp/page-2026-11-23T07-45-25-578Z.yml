@@ -1,0 +1,205 @@
+- generic [ref=e4]:
+  - generic [ref=e6]:
+    - generic [ref=e7]:
+      - generic [ref=e8]: 0335-771234
+      - generic [ref=e11]: mi.darulhasan@gmail.com
+    - generic [ref=e14]: "NPSN: 69886372"
+  - banner [ref=e15]:
+    - generic [ref=e16]:
+      - link [ref=e17] [cursor=pointer]:
+        - /url: http://school-management.test/
+        - img "Logo" [ref=e18]
+        - generic [ref=e19]:
+          - paragraph [ref=e20]: MI Darul Hasan
+          - paragraph [ref=e21]: Berilmu, Berakhlak, Berprestasi
+      - navigation [ref=e22]:
+        - link "Beranda" [ref=e23] [cursor=pointer]:
+          - /url: http://school-management.test/
+        - link "Tentang" [ref=e24] [cursor=pointer]:
+          - /url: http://school-management.test/tentang
+        - link "Ekskul" [ref=e25] [cursor=pointer]:
+          - /url: http://school-management.test/ekskul
+        - link "Galeri" [ref=e26] [cursor=pointer]:
+          - /url: http://school-management.test/galeri
+        - link "Berita" [ref=e27] [cursor=pointer]:
+          - /url: http://school-management.test/berita
+        - link "Kontak" [ref=e28] [cursor=pointer]:
+          - /url: /#kontak
+        - link "PPDB" [ref=e29] [cursor=pointer]:
+          - /url: http://school-management.test/ppdb
+      - link "Masuk" [ref=e31] [cursor=pointer]:
+        - /url: http://school-management.test/login
+  - generic [ref=e34]:
+    - generic [ref=e40]:
+      - img "Logo" [ref=e42]
+      - generic [ref=e43]: Madrasah Ibtidaiyah · Terakreditasi A
+      - heading "MI Darul Hasan" [level=1] [ref=e46]
+      - paragraph [ref=e47]: "\"Berilmu, Berakhlak, Berprestasi\""
+      - paragraph
+      - generic [ref=e48]:
+        - button "Profil Sekolah" [ref=e49] [cursor=pointer]
+        - link "Portal Siswa & Guru" [ref=e52] [cursor=pointer]:
+          - /url: http://school-management.test/login
+      - generic [ref=e55]:
+        - button "Foto sebelumnya" [ref=e56] [cursor=pointer]
+        - generic [ref=e59]:
+          - button "Tampilkan foto 1" [ref=e60] [cursor=pointer]
+          - button "Tampilkan foto 2" [ref=e61] [cursor=pointer]
+        - button "Foto berikutnya" [ref=e62] [cursor=pointer]
+    - generic [ref=e65]:
+      - generic [ref=e66]:
+        - generic [ref=e67]: "25"
+        - generic [ref=e68]: Siswa Aktif
+      - generic [ref=e69]:
+        - generic [ref=e70]: "10"
+        - generic [ref=e71]: Tenaga Pendidik
+      - generic [ref=e72]:
+        - generic [ref=e73]: "8"
+        - generic [ref=e74]: Ekstrakulikuler
+      - generic [ref=e75]:
+        - generic [ref=e76]: "1992"
+        - generic [ref=e77]: Tahun Berdiri
+  - generic [ref=e80]:
+    - generic [ref=e85]:
+      - paragraph [ref=e86]: Penerimaan Peserta Didik Baru
+      - heading "PPDB Sekarang Dibuka!" [level=2] [ref=e87]
+      - paragraph [ref=e88]: Daftarkan putra-putri Anda sekarang. Tempat terbatas.
+    - generic [ref=e89]:
+      - link "Daftar PPDB" [ref=e90] [cursor=pointer]:
+        - /url: http://school-management.test/ppdb
+      - link "Cek Status" [ref=e93] [cursor=pointer]:
+        - /url: http://school-management.test/ppdb/cek
+  - generic [ref=e95]:
+    - generic [ref=e96]: Tentang Kami
+    - generic [ref=e99]:
+      - generic [ref=e100]:
+        - heading "Mengenal MI Darul Hasan" [level=2] [ref=e101]: MengenalMI Darul Hasan
+        - paragraph [ref=e102]: MI Darul Hasan adalah madrasah ibtidaiyah yang berdiri sejak tahun 1992 di bawah naungan Yayasan Pendidikan Darul Hasan Mulia. Kami berkomitmen menghadirkan pendidikan berkualitas yang memadukan ilmu pengetahuan umum dengan nilai-nilai keislaman yang kuat.
+        - generic [ref=e103]:
+          - generic [ref=e109]:
+            - paragraph [ref=e110]: Visi
+            - paragraph [ref=e111]: Terwujudnya peserta didik yang cerdas, berakhlak mulia, dan berprestasi dalam bidang akademik maupun…
+          - generic [ref=e116]:
+            - paragraph [ref=e117]: Misi
+            - paragraph [ref=e118]: Menyelenggarakan pembelajaran yang aktif, kreatif, efektif, dan menyenangkan. Mengintegrasikan nilai-nilai keislaman dalam setiap aspek pembelajaran. Mengembangkan potensi peserta didik secara optimal melalui kegiatan akademik dan ekstrakulikuler. Membangun karakter peserta didik yang jujur, disiplin, tanggung jawab, dan peduli lingkungan. Menjalin kerjasama yang harmonis antara madrasah, orang tua, dan masyarakat.
+          - generic [ref=e123]:
+            - paragraph [ref=e124]: Kepala Madrasah
+            - paragraph [ref=e125]: Sri Dewi Sartika, S.Pd.I
+            - paragraph [ref=e126]: NIP 196504151990031007
+        - link "Profil Lengkap Sekolah" [ref=e127] [cursor=pointer]:
+          - /url: http://school-management.test/tentang
+      - generic [ref=e131]:
+        - img "Foto Sekolah" [ref=e132]
+        - generic [ref=e134]:
+          - img "Logo" [ref=e135]
+          - generic [ref=e136]:
+            - paragraph [ref=e137]: MI Darul Hasan
+            - paragraph [ref=e138]: NPSN 69886372
+  - generic [ref=e140]:
+    - generic [ref=e141]:
+      - generic [ref=e142]:
+        - paragraph [ref=e143]: Kegiatan Siswa
+        - heading "Ekstrakulikuler" [level=2] [ref=e144]
+      - link "Lihat Semua" [ref=e145] [cursor=pointer]:
+        - /url: http://school-management.test/ekskul
+    - generic [ref=e148]:
+      - generic [ref=e149]:
+        - img "Pramuka" [ref=e150]
+        - generic [ref=e152]:
+          - generic [ref=e153]: Unggulan
+          - heading "Pramuka" [level=3] [ref=e154]
+          - paragraph [ref=e155]: Membentuk karakter mandiri, disiplin, dan jiwa kepemimpinan melalui kegiatan kepanduan yang menyenangkan. Siswa dilatih keterampilan bertahan hidup, kerja tim, dan cinta alam.
+      - generic [ref=e157]:
+        - heading "Tahfidz Al-Qur'an" [level=3] [ref=e159]
+        - paragraph [ref=e160]: Program hafalan Al-Qur'an dengan metode talaqqi yang dibimbing langsung oleh ustadz berpengalaman. Siswa ditargetkan mampu menghafal minimal 3 juz selama di MI.
+      - generic [ref=e162]:
+        - heading "Kaligrafi" [level=3] [ref=e164]
+        - paragraph [ref=e165]: Seni menulis indah Arab yang mengasah kreativitas dan kecintaan terhadap budaya Islam. Siswa belajar berbagai aliran kaligrafi seperti Naskhi, Tsuluts, dan Diwani.
+      - generic [ref=e167]:
+        - heading "Futsal" [level=3] [ref=e169]
+        - paragraph [ref=e170]: Olahraga tim yang melatih kerjasama, sportivitas, dan kebugaran jasmani siswa. Latihan rutin dilakukan di lapangan futsal sekolah dengan pendampingan pelatih berpengalaman.
+      - generic [ref=e172]:
+        - heading "Drumband" [level=3] [ref=e174]
+        - paragraph [ref=e175]: Kegiatan marching band yang melatih kedisiplinan, kekompakan, dan apresiasi seni musik. Drumband sekolah aktif tampil dalam berbagai acara kenegaraan dan festival seni.
+  - generic [ref=e177]:
+    - generic [ref=e178]:
+      - generic [ref=e179]:
+        - paragraph [ref=e180]: Dokumentasi
+        - heading "Galeri" [level=2] [ref=e181]
+      - link "Lihat Semua" [ref=e182] [cursor=pointer]:
+        - /url: http://school-management.test/galeri
+    - generic [ref=e185]:
+      - paragraph [ref=e191] [cursor=pointer]: Pentas Seni & Perpisahan Kelas 6 2024
+      - paragraph [ref=e197] [cursor=pointer]: Drumband MI Nurul Ulum — Peringatan HUT RI ke-79
+      - paragraph [ref=e203] [cursor=pointer]: Kegiatan Pramuka — Jambore Tingkat Kecamatan 2024
+      - paragraph [ref=e209] [cursor=pointer]: Wisuda & Pelepasan Santri Tahfidz Angkatan 2024
+      - paragraph [ref=e215] [cursor=pointer]: Lomba Pencak Silat — O2SN Tingkat Provinsi 2024
+      - paragraph [ref=e221] [cursor=pointer]: Pentas Seni Tari Tradisional — Festival Budaya 2023
+    - link "Lihat Semua Galeri (8)" [ref=e223] [cursor=pointer]:
+      - /url: http://school-management.test/galeri
+  - generic [ref=e227]:
+    - generic [ref=e228]:
+      - generic [ref=e229]:
+        - paragraph [ref=e230]: Informasi Sekolah
+        - heading "Berita & Pengumuman" [level=2] [ref=e231]
+      - link "Lihat Semua" [ref=e232] [cursor=pointer]:
+        - /url: http://school-management.test/berita
+    - link "Berita 8 Juni 2026 Selamat! Siswa MI Nurul Ulum Raih Juara 1 MHQ Tingkat Provinsi Kebanggaan bagi seluruh keluarga besar MI Nurul Ulum! Dua siswa terbaik kita berhasil meraih juara pertama pada Musabaqoh Hifdzil Qur'an tingkat Provinsi Jawa Timur. Baca selengkapnya" [ref=e235] [cursor=pointer]:
+      - /url: http://school-management.test/berita/selamat-siswa-mi-nurul-ulum-raih-juara-1-mhq-tingkat-provinsi
+      - generic [ref=e240]:
+        - generic [ref=e241]:
+          - generic [ref=e242]: Berita
+          - generic [ref=e243]: 8 Juni 2026
+        - heading "Selamat! Siswa MI Nurul Ulum Raih Juara 1 MHQ Tingkat Provinsi" [level=3] [ref=e244]
+        - paragraph [ref=e245]: Kebanggaan bagi seluruh keluarga besar MI Nurul Ulum! Dua siswa terbaik kita berhasil meraih juara pertama pada Musabaqoh Hifdzil Qur'an tingkat Provinsi Jawa Timur.
+        - generic [ref=e246]: Baca selengkapnya
+    - generic [ref=e249]:
+      - link "Pengumuman 3 Juni 2026 Penerimaan Peserta Didik Baru (PPDB) Tahun Ajaran 2025/2026 Resmi Dibuka" [ref=e250] [cursor=pointer]:
+        - /url: http://school-management.test/berita/penerimaan-peserta-didik-baru-ppdb-tahun-ajaran-20252026-resmi-dibuka
+        - generic [ref=e255]:
+          - generic [ref=e256]:
+            - generic [ref=e257]: Pengumuman
+            - generic [ref=e258]: 3 Juni 2026
+          - heading "Penerimaan Peserta Didik Baru (PPDB) Tahun Ajaran 2025/2026 Resmi Dibuka" [level=3] [ref=e259]
+      - link "Berita 31 Mei 2026 Tim Futsal MI Nurul Ulum Juara 1 Turnamen Futsal Mini Kabupaten" [ref=e260] [cursor=pointer]:
+        - /url: http://school-management.test/berita/tim-futsal-mi-nurul-ulum-juara-1-turnamen-futsal-mini-kabupaten
+        - generic [ref=e265]:
+          - generic [ref=e266]:
+            - generic [ref=e267]: Berita
+            - generic [ref=e268]: 31 Mei 2026
+          - heading "Tim Futsal MI Nurul Ulum Juara 1 Turnamen Futsal Mini Kabupaten" [level=3] [ref=e269]
+  - generic [ref=e272]:
+    - generic [ref=e273]:
+      - paragraph [ref=e274]: Hubungi Kami
+      - heading "Kontak & Lokasi" [level=2] [ref=e275]: Kontak& Lokasi
+      - paragraph [ref=e276]: Kami terbuka untuk pertanyaan dan kunjungan. Hubungi kami kapan saja.
+      - link "Masuk ke Portal Akademik" [ref=e278] [cursor=pointer]:
+        - /url: http://school-management.test/login
+    - generic [ref=e281]:
+      - generic [ref=e282]:
+        - paragraph [ref=e283]: Alamat
+        - paragraph [ref=e284]: Jl. Irigasi Sipon, RT.005/RW.010, Kelurahan Cipondoh Makmur, Kecamatan Cipondoh, Kota Tangerang, Banten 15148
+      - generic [ref=e285]:
+        - paragraph [ref=e286]: Kepala Sekolah
+        - paragraph [ref=e287]: Sri Dewi Sartika, S.Pd.I
+        - paragraph [ref=e288]: NIP 196504151990031007
+      - generic [ref=e289]:
+        - paragraph [ref=e290]: Telepon
+        - link "0335-771234" [ref=e291] [cursor=pointer]:
+          - /url: tel:0335-771234
+      - generic [ref=e292]:
+        - paragraph [ref=e293]: Email
+        - link "mi.darulhasan@gmail.com" [ref=e294] [cursor=pointer]:
+          - /url: mailto:mi.darulhasan@gmail.com
+      - generic [ref=e295]:
+        - paragraph [ref=e296]: Website
+        - link "https://midarulhasan.sch.id" [ref=e297] [cursor=pointer]:
+          - /url: https://midarulhasan.sch.id
+      - paragraph [ref=e298]: Butuh akun? Hubungi operator sekolah.
+  - contentinfo [ref=e299]:
+    - generic [ref=e301]:
+      - generic [ref=e302]:
+        - img "Logo" [ref=e303]
+        - generic [ref=e304]: MI Darul Hasan
+        - generic [ref=e305]: · NPSN 69886372
+      - paragraph [ref=e306]: © 2026 · Hak cipta dilindungi.

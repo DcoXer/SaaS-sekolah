@@ -65,11 +65,10 @@ class PaymentTypeController extends Controller
             return redirect()->back()->with('error', 'Tidak ada tahun ajaran aktif.');
         }
 
-        // generateMonthlySpp() hanya mengembalikan tipe yang BARU dibuat
-        $newSppTypes = $this->service->generateMonthlySpp($activeYear, $request->amount);
+        $sppTypes = $this->service->generateMonthlySpp($activeYear, $request->amount);
 
         // Generate invoice hanya untuk SPP baru — skip yang sudah ada invoicenya
-        foreach ($newSppTypes as $sppType) {
+        foreach ($sppTypes as $sppType) {
             $this->invoiceService->generateForPaymentType($sppType);
         }
 

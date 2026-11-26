@@ -1,7 +1,10 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
+
+defineOptions({ layout: PublicLayout });
 
 const props = defineProps({
     post:           { type: Object,  required: true },

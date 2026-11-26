@@ -73,7 +73,7 @@ class AboutPageController extends Controller
                 'students'         => Student::where('status', 'active')->count(),
                 'teachers'         => Teacher::count(),
                 'extracurriculars' => Extracurricular::where('is_active', true)->count(),
-                'since'            => 1985,
+                'since'            => $setting?->founded_year,
             ],
             'structure' => [
                 'wakamad'     => $wakamad,

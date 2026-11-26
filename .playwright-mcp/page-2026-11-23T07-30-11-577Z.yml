@@ -1,0 +1,36 @@
+- generic [ref=e3]:
+  - generic [ref=e4]:
+    - generic [ref=e5]: SiManSek
+    - generic [ref=e10]:
+      - generic [ref=e11]: Sistem Aktif
+      - heading "Manajemen sekolah lebih mudah." [level=1] [ref=e14]: Manajemen sekolahlebih mudah.
+      - paragraph [ref=e15]: Platform digital untuk SD/MI — dari nilai harian hingga raport, tagihan, dan surat resmi.
+      - list [ref=e16]:
+        - listitem [ref=e17]: Kelola nilai & raport digital per semester
+        - listitem [ref=e20]: Tagihan SPP otomatis & pembayaran online
+        - listitem [ref=e23]: Persuratan dengan alur persetujuan digital
+    - paragraph [ref=e26]: © 2026 SiManSek
+  - generic [ref=e28]:
+    - generic [ref=e29]:
+      - heading "Selamat datang" [level=2] [ref=e30]
+      - paragraph [ref=e31]: Masuk dengan akun yang diberikan operator.
+    - generic [ref=e32]:
+      - generic [ref=e33]:
+        - generic [ref=e34]: Email
+        - textbox "Email" [active] [ref=e36]:
+          - /placeholder: nama@sekolah.sch.id
+      - generic [ref=e37]:
+        - generic [ref=e38]:
+          - generic [ref=e39]: Password
+          - link "Lupa password?" [ref=e40] [cursor=pointer]:
+            - /url: http://127.0.0.1:18563/forgot-password
+        - generic [ref=e41]:
+          - textbox "Password" [ref=e42]:
+            - /placeholder: ••••••••
+          - button "Tampilkan password" [ref=e43] [cursor=pointer]
+      - generic [ref=e46] [cursor=pointer]:
+        - checkbox "Ingat saya" [ref=e47]
+        - generic [ref=e48]: Ingat saya
+      - button "Masuk" [ref=e49] [cursor=pointer]
+    - link "← Kembali ke halaman utama" [ref=e51] [cursor=pointer]:
+      - /url: /

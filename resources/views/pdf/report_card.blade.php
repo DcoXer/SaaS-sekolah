@@ -303,7 +303,7 @@
             @foreach($reportData as $i => $row)
             <tr>
                 <td class="center">{{ $i + 1 }}</td>
-                <td>{{ $row['subject']->name }}</td>
+                <td>{{ data_get($row, 'subject.name') }}</td>
 
                 {{-- KI 3 --}}
                 <td class="center">
@@ -343,7 +343,7 @@
 
                 <td>
                     @forelse($row['narratives'] as $n)
-                        <span class="narrative">{{ $n->narrative }}</span>
+                        <span class="narrative">{{ data_get($n, 'narrative') }}</span>
                     @empty
                         <span style="color:#aaa">—</span>
                     @endforelse

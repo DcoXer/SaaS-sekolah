@@ -7,7 +7,7 @@ import { ref, computed } from 'vue';
 
 const props = defineProps({
     letters:       { type: Array, required: true }, // surat keterangan milik siswa
-    notifications: { type: Array, required: true }, // surat pemberitahuan
+    letterNotifications: { type: Array, required: true }, // surat pemberitahuan
     templates:     { type: Array, required: true }, // template untuk request
 });
 
@@ -110,11 +110,11 @@ const formatDate = (val) => {
                 >
                     Notifikasi
                     <span
-                        v-if="notifications.length"
+                        v-if="letterNotifications.length"
                         class="ml-1.5 inline-flex items-center rounded-full px-1.5 text-xs"
                         :class="tab === 'notifikasi' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'"
                     >
-                        {{ notifications.length }}
+                        {{ letterNotifications.length }}
                     </span>
                 </button>
             </div>
@@ -247,7 +247,7 @@ const formatDate = (val) => {
             <!-- Notifikasi -->
             <template v-else>
                 <div
-                    v-if="notifications.length === 0"
+                    v-if="letterNotifications.length === 0"
                     class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white py-16 text-center"
                 >
                     <p class="text-sm font-semibold text-slate-700">Tidak ada notifikasi</p>
@@ -256,7 +256,7 @@ const formatDate = (val) => {
 
                 <div v-else class="space-y-3">
                     <div
-                        v-for="notif in notifications"
+                        v-for="notif in letterNotifications"
                         :key="notif.id"
                         class="rounded-xl border bg-white p-5 shadow-sm transition-[border-color] duration-150"
                         :class="notif.read_at ? 'border-slate-200' : 'border-amber-200 bg-amber-50/50'"
@@ -277,9 +277,10 @@ const formatDate = (val) => {
                                 <p class="mt-0.5 text-xs text-slate-400">{{ formatDate(notif.created_at) }}</p>
                             </div>
                         </div>
-                        <p class="mt-3 text-pretty text-sm text-slate-600 line-clamp-3">
+                        <p class="mt-3 text-pretty text-sm text-slate-600">
                             {{ notif.letter?.content ? notif.letter.content.replace(/<[^>]*>/g, '') : '—' }}
                         </p>
+                        <Link v-if="!notif.read_at" as="button" method="patch" :href="route('siswa.letters.read', notif.letter_id)" class="mt-2 text-sm text-primary-700">Tandai sudah dibaca</Link>
                     </div>
                 </div>
             </template>

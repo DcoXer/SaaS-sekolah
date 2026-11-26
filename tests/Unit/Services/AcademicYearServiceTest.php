@@ -18,7 +18,8 @@ class AcademicYearServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new AcademicYearService();
+        $this->service = app(AcademicYearService::class);
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2024-07-15 12:00'));
     }
 
     public function test_can_create_academic_year(): void
@@ -50,7 +51,7 @@ class AcademicYearServiceTest extends TestCase
         $this->assertFalse($academicYear->isActive());
     }
 
-    public function test_approve_sets_status_to_active(): void
+    public function test_activation_sets_status_to_active(): void
     {
         $academicYear = AcademicYear::create([
             'name'       => '2024/2025',
@@ -60,11 +61,12 @@ class AcademicYearServiceTest extends TestCase
         ]);
 
         $this->service->approve($academicYear);
+        $this->service->activate($academicYear);
 
         $this->assertTrue($academicYear->fresh()->isActive());
     }
 
-    public function test_approve_closes_previous_active_academic_year(): void
+    public function test_activation_closes_previous_active_academic_year(): void
     {
         $active = AcademicYear::create([
             'name'       => '2023/2024',
@@ -81,6 +83,7 @@ class AcademicYearServiceTest extends TestCase
         ]);
 
         $this->service->approve($pending);
+        $this->service->activate($pending);
 
         $this->assertTrue($active->fresh()->isClosed());
         $this->assertTrue($pending->fresh()->isActive());
@@ -122,19 +125,22 @@ class AcademicYearServiceTest extends TestCase
         $this->assertTrue($academicYear->fresh()->isClosed());
     }
 
-    public function test_approve_promotes_students(): void
+    public function test_activation_promotes_students(): void
     {
+        $classroom = $this->previousClassroom();
         // Buat siswa grade 1-6
         foreach (range(1, 6) as $grade) {
-            Student::create([
+            $student = Student::create([
                 'nis'    => "NIS00{$grade}",
                 'name'   => "Siswa Grade {$grade}",
                 'gender' => 'L',
                 'grade'  => $grade,
                 'status' => 'active',
             ]);
+            $classroom->students()->attach($student, ['academic_year_id' => $classroom->academic_year_id]);
         }
 
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2025-07-15 12:00'));
         $pending = AcademicYear::create([
             'name'       => '2025/2026',
             'start_date' => '2025-07-15',
@@ -142,8 +148,20 @@ class AcademicYearServiceTest extends TestCase
             'status'     => 'pending',
         ]);
 
-        $this->service->approve($pending);
+        $nextRoom = $pending->classrooms()->create(['name' => '2A', 'grade' => 2]);
+        $firstGrader = Student::where('nis', 'NIS001')->firstOrFail();
+        $nextRoom->students()->attach($firstGrader->id, ['academic_year_id' => $pending->id]);
+        $other = Student::create(['nis' => 'LAIN', 'name' => 'Siswa lain', 'gender' => 'P', 'grade' => 2, 'status' => 'active']);
+        $nextRoom->students()->attach($other->id, ['academic_year_id' => $pending->id]);
 
+        $preview = $this->service->activationPreview($pending);
+        $this->assertSame(5, $preview['promoted']);
+        $this->assertSame(5, $preview['unplaced']);
+        $this->service->approve($pending);
+        $this->service->activate($pending);
+
+        $this->assertSame([$other->id], $nextRoom->students()->pluck('students.id')->all());
+        $this->assertEquals(6, $classroom->students()->count());
         // Grade 1-5 naik satu tingkat
         foreach (range(1, 5) as $originalGrade) {
             $this->assertDatabaseHas('students', [
@@ -157,7 +175,7 @@ class AcademicYearServiceTest extends TestCase
         $this->assertEquals('alumni', $grade6->status);
     }
 
-    public function test_approve_sets_alumni_expires_at_for_graduating_students(): void
+    public function test_activation_sets_alumni_expires_at_for_graduating_students(): void
     {
         $user = User::create([
             'name'     => 'Wali Murid',
@@ -165,7 +183,8 @@ class AcademicYearServiceTest extends TestCase
             'password' => bcrypt('password'),
         ]);
 
-        Student::create([
+        $classroom = $this->previousClassroom();
+        $student = Student::create([
             'user_id' => $user->id,
             'nis'     => 'NIS006',
             'name'    => 'Siswa Lulus',
@@ -174,6 +193,8 @@ class AcademicYearServiceTest extends TestCase
             'status'  => 'active',
         ]);
 
+        $classroom->students()->attach($student, ['academic_year_id' => $classroom->academic_year_id]);
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2025-07-15 12:00'));
         $pending = AcademicYear::create([
             'name'       => '2025/2026',
             'start_date' => '2025-07-15',
@@ -182,7 +203,71 @@ class AcademicYearServiceTest extends TestCase
         ]);
 
         $this->service->approve($pending);
+        $this->service->activate($pending);
 
         $this->assertNotNull($user->fresh()->alumni_expires_at);
+    }
+
+    private function previousClassroom(): \App\Models\Classroom
+    {
+        $previous = AcademicYear::create(['name' => '2024/2025', 'start_date' => '2024-07-15', 'end_date' => '2025-06-30', 'status' => 'active']);
+        return $previous->classrooms()->create(['name' => 'Rombel A', 'grade' => 1]);
+    }
+
+    public function test_future_activation_has_no_side_effects(): void
+    {
+        $previous = $this->previousClassroom()->academicYear;
+        $next = $this->service->create(['name' => '2025/2026', 'start_date' => '2025-07-01', 'end_date' => '2026-06-30']);
+        $this->service->approve($next);
+        try {
+            $this->service->activate($next);
+            $this->fail('Aktivasi dini harus ditolak.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('action', $exception->errors());
+        }
+        $this->assertTrue($previous->fresh()->isActive());
+        $this->assertTrue($next->fresh()->isPending());
+    }
+
+    public function test_operator_can_link_a_legacy_period_and_start_a_separate_intake(): void
+    {
+        $settings = app(\App\Services\PpdbService::class);
+        $details = ['title' => 'PPDB', 'registration_start' => '2024-01-01', 'registration_end' => '2024-04-01', 'quota' => 10];
+        $legacy = \App\Models\PpdbSetting::create($details);
+        $first = $this->service->create(['name' => '2024/2025', 'start_date' => '2024-07-15', 'end_date' => '2025-06-30']);
+        $second = $this->service->create(['name' => '2025/2026', 'start_date' => '2025-07-01', 'end_date' => '2026-06-30']);
+
+        $linked = $settings->upsertSetting($details + ['academic_year_id' => $first->id]);
+        $next = $settings->upsertSetting($details + ['academic_year_id' => $second->id]);
+
+        $this->assertSame($legacy->id, $linked->id);
+        $this->assertNotEquals($linked->id, $next->id);
+        $this->assertEquals($first->id, $legacy->fresh()->academic_year_id);
+        $this->assertSame($next->id, $settings->getSetting()->id);
+    }
+
+    public function test_activation_only_converts_accepted_applicants_for_the_target_year(): void
+    {
+        $target = $this->service->create(['name' => '2024/2025', 'start_date' => '2024-07-15', 'end_date' => '2025-06-30']);
+        $future = $this->service->create(['name' => '2025/2026', 'start_date' => '2025-07-01', 'end_date' => '2026-06-30']);
+        foreach ([$target->id, $future->id, null] as $index => $yearId) {
+            $setting = \App\Models\PpdbSetting::create(['academic_year_id' => $yearId, 'title' => 'PPDB', 'registration_start' => '2024-01-01', 'registration_end' => '2024-04-01', 'quota' => 10]);
+            $registration = $setting->registrations()->make([
+                'registration_number' => "TEST-$index", 'full_name' => "Siswa $index", 'gender' => 'male',
+                'birth_place' => 'Jakarta', 'birth_date' => '2017-01-01', 'address' => 'Jakarta', 'parent_name' => 'Wali', 'parent_phone' => '081234567890',
+            ]);
+            $registration->status = 'accepted';
+            $registration->save();
+        }
+        $this->service->approve($target);
+        $this->assertSame([
+            'previous' => null, 'promoted' => 0, 'graduated' => 0, 'incoming' => 1, 'unplaced' => 1,
+        ], $this->service->activationPreview($target));
+        $this->service->activate($target);
+        $this->assertDatabaseCount('students', 1);
+        $this->assertDatabaseHas('students', ['name' => 'Siswa 0', 'grade' => 1]);
+        foreach (['TEST-1', 'TEST-2'] as $number) {
+            $this->assertDatabaseHas('ppdb_registrations', ['registration_number' => $number, 'student_id' => null]);
+        }
     }
 }

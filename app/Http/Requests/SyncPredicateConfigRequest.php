@@ -21,6 +21,26 @@ class SyncPredicateConfigRequest extends FormRequest
         ];
     }
 
+    public function after(): array
+    {
+        return [function (\Illuminate\Validation\Validator $validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+            $next = 0;
+            foreach (collect($this->input('configs'))->sortBy('min_score') as $range) {
+                if ((int) $range['min_score'] !== $next || $range['max_score'] < $range['min_score']) {
+                    $validator->errors()->add('configs', 'Rentang predikat harus berurutan tanpa celah atau tumpang tindih.');
+                    return;
+                }
+                $next = (int) $range['max_score'] + 1;
+            }
+            if ($next !== 101) {
+                $validator->errors()->add('configs', 'Rentang predikat harus mencakup nilai 0 sampai 100.');
+            }
+        }];
+    }
+
     public function messages(): array
     {
         return [
