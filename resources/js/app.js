@@ -46,32 +46,33 @@ createInertiaApp({
             .use(ZiggyVue);
 
         // ── Scroll reveal directive ───────────────────────────────────────
-        app.directive('reveal', {
-            mounted(el, binding) {
-                const delay  = binding.value?.delay  ?? 0;
-                const from   = binding.value?.from   ?? 'bottom'; // bottom | left | right | scale
-                const amount = binding.value?.amount ?? 28;
+        const revealObserver = 'IntersectionObserver' in window
+            ? new IntersectionObserver(entries => {
+                for (const entry of entries) {
+                    if (!entry.isIntersecting) continue;
+                    entry.target.dataset.reveal = 'visible';
+                    revealObserver.unobserve(entry.target);
+                }
+            }, { rootMargin: '0px 0px -16px 0px' })
+            : null;
 
+        app.directive('reveal', {
+            mounted(el, { value }) {
+                if (!revealObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                const amount = value?.amount ?? 28;
                 const transforms = {
                     bottom: `translateY(${amount}px)`,
-                    left:   `translateX(-${amount}px)`,
-                    right:  `translateX(${amount}px)`,
-                    scale:  `scale(0.92)`,
+                    left: `translateX(-${amount}px)`,
+                    right: `translateX(${amount}px)`,
+                    scale: 'scale(0.92)',
                 };
-
-                el.style.opacity   = '0';
-                el.style.transform = transforms[from] ?? transforms.bottom;
-                el.style.transition = `opacity 0.7s cubic-bezier(.4,0,.2,1) ${delay}ms, transform 0.7s cubic-bezier(.4,0,.2,1) ${delay}ms`;
-
-                const obs = new IntersectionObserver(([entry]) => {
-                    if (entry.isIntersecting) {
-                        el.style.opacity   = '1';
-                        el.style.transform = 'none';
-                        obs.disconnect();
-                    }
-                }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
-
-                obs.observe(el);
+                el.style.setProperty('--reveal-from', transforms[value?.from] ?? transforms.bottom);
+                el.style.setProperty('--reveal-delay', `${value?.delay ?? 0}ms`);
+                el.dataset.reveal = 'pending';
+                revealObserver.observe(el);
+            },
+            unmounted(el) {
+                revealObserver?.unobserve(el);
             },
         });
 

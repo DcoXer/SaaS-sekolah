@@ -36,45 +36,40 @@ class TeacherSubjectService
 
     public function assign(array $data): TeacherSubject
     {
-        // Unique key sekarang: (subject_id, classroom_id, academic_year_id)
-        $ts = TeacherSubject::where('subject_id', $data['subject_id'])
-            ->where('classroom_id', $data['classroom_id'])
-            ->where('academic_year_id', $data['academic_year_id'])
-            ->first();
-
-        if ($ts) {
-            $ts->update(['teacher_id' => $data['teacher_id']]);
-            return $ts;
-        }
-
-        return TeacherSubject::create([
-            'teacher_id'       => $data['teacher_id'],
-            'subject_id'       => $data['subject_id'],
-            'classroom_id'     => $data['classroom_id'],
-            'academic_year_id' => $data['academic_year_id'],
-        ]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($data) {
+            $year = app(CurriculumService::class)->activeYear($data['academic_year_id']);
+            $room = Classroom::where('academic_year_id', $year->id)->findOrFail($data['classroom_id']);
+            $subject = \App\Models\Subject::findOrFail($data['subject_id']);
+            $assignment = $room->teacherSubjects()->where('academic_year_id', $year->id)->where('subject_id', $subject->id)->first();
+            if (!$assignment) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['subject_id' => 'Pilih mapel dari kurikulum tingkat ini.']);
+            }
+            $teacher = Teacher::findOrFail($data['teacher_id']);
+            $service = app(ClassroomService::class);
+            if ($room->grade <= 3) {
+                $service->assignGuruKelas($room, $teacher, $year);
+            } else {
+                $service->assignSubjectTeacher($room, $subject, $teacher, $year);
+            }
+            return $assignment->refresh();
+        });
     }
 
     public function unassign(TeacherSubject $teacherSubject): void
     {
-        $teacherSubject->delete();
+        abort_unless($teacherSubject->academicYear->isActive() && $teacherSubject->classroom->grade >= 4, 422);
+        $teacherSubject->update(['teacher_id' => null]);
     }
 
     public function syncClassroom(Classroom $classroom, int $academicYearId, array $assignments): void
     {
-        // Hapus semua assignment di kelas + tahun ajaran ini
-        TeacherSubject::where('classroom_id', $classroom->id)
-                      ->where('academic_year_id', $academicYearId)
-                      ->delete();
-
-        // Insert yang baru
-        foreach ($assignments as $assignment) {
-            TeacherSubject::create([
-                'teacher_id'       => $assignment['teacher_id'],
-                'subject_id'       => $assignment['subject_id'],
-                'classroom_id'     => $classroom->id,
-                'academic_year_id' => $academicYearId,
-            ]);
-        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($classroom, $academicYearId, $assignments) {
+            app(CurriculumService::class)->activeYear($academicYearId);
+            abort_unless($classroom->academic_year_id == $academicYearId && $classroom->grade >= 4, 422);
+            $classroom->teacherSubjects()->where('academic_year_id', $academicYearId)->update(['teacher_id' => null]);
+            foreach ($assignments as $assignment) {
+                $this->assign(['classroom_id' => $classroom->id, 'academic_year_id' => $academicYearId] + $assignment);
+            }
+        });
     }
 }

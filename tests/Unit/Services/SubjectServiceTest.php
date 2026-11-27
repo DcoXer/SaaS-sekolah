@@ -23,47 +23,40 @@ class SubjectServiceTest extends TestCase
     {
         $subject = $this->service->create([
             'name'  => 'Matematika',
-            'grade' => 1,
         ]);
 
         $this->assertInstanceOf(Subject::class, $subject);
         $this->assertDatabaseHas('subjects', [
             'name'  => 'Matematika',
-            'grade' => 1,
         ]);
     }
 
     public function test_can_update_subject(): void
     {
-        $subject = Subject::create(['name' => 'Matematika', 'grade' => 1]);
+        $subject = Subject::create(['name' => 'Matematika']);
 
         $updated = $this->service->update($subject, [
             'name'  => 'Matematika Updated',
-            'grade' => 2,
         ]);
 
         $this->assertEquals('Matematika Updated', $updated->name);
-        $this->assertEquals(2, $updated->grade);
     }
 
     public function test_can_delete_subject(): void
     {
-        $subject = Subject::create(['name' => 'Matematika', 'grade' => 1]);
+        $subject = Subject::create(['name' => 'Matematika']);
 
         $this->service->delete($subject);
 
         $this->assertDatabaseMissing('subjects', ['id' => $subject->id]);
     }
 
-    public function test_get_by_grade_returns_correct_subjects(): void
+    public function test_catalog_orders_subjects_by_name(): void
     {
-        Subject::create(['name' => 'Matematika', 'grade' => 1]);
-        Subject::create(['name' => 'IPA', 'grade' => 1]);
-        Subject::create(['name' => 'Bahasa Indonesia', 'grade' => 2]);
+        Subject::create(['name' => 'Matematika']);
+        Subject::create(['name' => 'IPA']);
+        Subject::create(['name' => 'Bahasa Indonesia']);
 
-        $subjects = $this->service->getByGrade(1);
-
-        $this->assertCount(2, $subjects);
-        $subjects->each(fn($s) => $this->assertEquals(1, $s->grade));
+        $this->assertSame(['Bahasa Indonesia', 'IPA', 'Matematika'], $this->service->getAll()->pluck('name')->all());
     }
 }

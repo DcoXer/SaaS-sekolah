@@ -41,14 +41,12 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
-        // Hapus avatar lama
-        if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
-        }
-
+        $oldAvatar = $user->avatar;
         $path = $request->file('avatar')->store('avatars', 'public');
-
         $user->update(['avatar' => $path]);
+        if ($oldAvatar) {
+            Storage::disk('public')->delete($oldAvatar);
+        }
 
         return Redirect::route('profile.edit')->with('success', 'Foto profil berhasil diperbarui.');
     }

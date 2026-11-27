@@ -25,9 +25,8 @@ class AssessmentComponentController extends Controller
     public function index(): Response
     {
         $activeYear = $this->academicYearService->getActive();
-        $classroom  = request('classroom_id')
-            ? \App\Models\Classroom::find(request('classroom_id'))
-            : $this->classroomService->getAll()->first();
+        $rooms = $activeYear ? $this->classroomService->getByAcademicYear($activeYear) : collect();
+        $classroom = request('classroom_id') ? $rooms->firstWhere('id', request('classroom_id')) : $rooms->first();
 
         // Ambil mapel yang sudah ada di kelas ini (via teacher_subjects)
         $classroomSubjects = $classroom && $activeYear
@@ -42,7 +41,7 @@ class AssessmentComponentController extends Controller
                                     ? $this->service->getByClassroom($classroom, request('semester', 1))
                                     : collect(),
             'academicYears'     => $this->academicYearService->getAll(),
-            'classrooms'        => $this->classroomService->getAll(),
+            'classrooms'        => $rooms,
             'classroomSubjects' => $classroomSubjects,
         ]);
     }
@@ -51,39 +50,48 @@ class AssessmentComponentController extends Controller
     {
         $validated = $request->validated();
 
-        // Validasi total weight tidak melebihi 100
-        if ($validated['type'] === 'numeric') {
-            $classroom = Classroom::find($validated['classroom_id']);
-            $subject   = Subject::find($validated['subject_id']);
-
-            $valid = $this->service->validateTotalWeight(
-                $classroom,
-                $subject,
-                $validated['semester'],
-                $validated['weight'],
-                null,
-                $validated['ki'] ?? null
-            );
-
-            if (!$valid) {
-                $kiLabel = match($validated['ki'] ?? null) {
-                    'ki3'   => 'Pengetahuan (KI 3)',
-                    'ki4'   => 'Keterampilan (KI 4)',
-                    default => 'numerik',
-                };
-                return redirect()->back()->withErrors([
-                    'weight' => "Total bobot komponen {$kiLabel} tidak boleh melebihi 100%.",
-                ]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($validated) {
+            app(\App\Services\CurriculumService::class)->activeYear($validated['academic_year_id']);
+            $room = Classroom::findOrFail($validated['classroom_id']);
+            if (!$room->academicYear->isActive() || $room->academic_year_id != $validated['academic_year_id']
+                || !$room->teacherSubjects()->where('academic_year_id', $room->academic_year_id)->where('subject_id', $validated['subject_id'])->exists()) {
+                return back()->withErrors(['subject_id' => 'Pilih mata pelajaran dari kurikulum rombel tahun aktif.']);
             }
-        }
 
-        $this->service->create($validated);
+            // Validasi total weight tidak melebihi 100
+            if ($validated['type'] === 'numeric') {
+                $subject   = Subject::find($validated['subject_id']);
 
-        return redirect()->back()->with('success', 'Komponen penilaian berhasil ditambahkan.');
+                $valid = $this->service->validateTotalWeight(
+                    $room,
+                    $subject,
+                    $validated['semester'],
+                    $validated['weight'],
+                    null,
+                    $validated['ki'] ?? null
+                );
+
+                if (!$valid) {
+                    $kiLabel = match($validated['ki'] ?? null) {
+                        'ki3'   => 'Pengetahuan (KI 3)',
+                        'ki4'   => 'Keterampilan (KI 4)',
+                        default => 'numerik',
+                    };
+                    return redirect()->back()->withErrors([
+                        'weight' => "Total bobot komponen {$kiLabel} tidak boleh melebihi 100%.",
+                    ]);
+                }
+            }
+
+            $this->service->create($validated);
+
+            return redirect()->back()->with('success', 'Komponen penilaian berhasil ditambahkan.');
+        });
     }
 
     public function update(UpdateAssessmentComponentRequest $request, AssessmentComponent $assessmentComponent)
     {
+        abort_unless($assessmentComponent->academicYear->isActive(), 422, 'Komponen tahun arsip hanya dapat dilihat.');
         $validated = $request->validated();
 
         if ($validated['type'] === 'numeric') {
@@ -116,6 +124,7 @@ class AssessmentComponentController extends Controller
 
     public function destroy(AssessmentComponent $assessmentComponent)
     {
+        abort_unless($assessmentComponent->academicYear->isActive(), 422, 'Komponen tahun arsip hanya dapat dilihat.');
         $this->service->delete($assessmentComponent);
 
         return redirect()->back()->with('success', 'Komponen penilaian berhasil dihapus.');

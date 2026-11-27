@@ -70,7 +70,7 @@ onUnmounted(() => window.removeEventListener('beforeinstallprompt', onBeforeInst
                         {{ installing ? 'Menginstall...' : 'Install' }}
                     </button>
                     <button
-                        @click="dismiss"
+                        @click="dismiss" aria-label="Tutup tawaran instalasi"
                         class="flex size-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
                     >
                         <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">

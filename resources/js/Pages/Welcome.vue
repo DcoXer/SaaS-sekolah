@@ -3,7 +3,6 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import JsonLd from '@/Components/JsonLd.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
-import PublicHeader from '@/Components/PublicHeader.vue';
 
 defineOptions({ layout: PublicLayout });
 
@@ -110,17 +109,8 @@ const jsonLd = computed(() => ({
     </Head>
     <JsonLd :data="jsonLd" />
 
-    <div class="min-h-screen overflow-x-clip bg-white font-sans antialiased" style="font-family:'Plus Jakarta Sans',sans-serif">
+    <div class="min-h-screen bg-white font-sans antialiased" style="font-family:'Plus Jakarta Sans',sans-serif">
 
-        <!-- Header -->
-        <PublicHeader
-            :school="school"
-            :can-login="canLogin"
-            :is-logged-in="isLoggedIn"
-            :dashboard-route="dashboardRoute"
-            :ppdb-active="ppdbActive"
-            active-page=""
-        />
 
         <!-- Hero Section -->
         <section id="beranda" class="bg-primary-900 relative flex h-screen min-h-[600px] flex-col overflow-hidden">
@@ -238,29 +228,29 @@ const jsonLd = computed(() => ({
 
 
         <!-- PPDB Banner -->
-        <section v-if="ppdbActive" class="relative overflow-hidden bg-gradient-to-r from-amber-500 via-amber-500 to-yellow-400 py-10">
+        <section v-if="ppdbActive" class="relative overflow-hidden bg-gradient-to-r from-amber-500 via-amber-500 to-yellow-400 py-5 md:py-10">
             <div class="pointer-events-none absolute -right-10 -top-10 size-52 rounded-full bg-white/10"/>
             <div class="pointer-events-none absolute -bottom-8 -left-6 size-40 rounded-full bg-amber-600/30"/>
-            <div class="relative mx-auto max-w-6xl px-6">
-                <div v-reveal class="flex flex-col items-center justify-between gap-6 text-center sm:flex-row sm:text-left">
+            <div class="relative mx-auto max-w-6xl px-5 md:px-6">
+                <div v-reveal class="flex flex-col items-center justify-between gap-3 text-center md:flex-row md:gap-6 md:text-left">
                     <div class="flex items-center gap-5">
-                        <div class="hidden size-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 sm:flex">
+                        <div class="hidden size-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 md:flex">
                             <svg class="size-7 text-white" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5"/></svg>
                         </div>
                         <div>
-                            <p class="text-xs font-bold uppercase tracking-widest text-amber-100">Penerimaan Peserta Didik Baru</p>
-                            <h2 class="mt-0.5 text-2xl font-extrabold text-white">PPDB Sekarang Dibuka!</h2>
-                            <p class="mt-1 text-sm text-amber-100/80">Daftarkan putra-putri Anda sekarang. Tempat terbatas.</p>
+                            <p class="text-xs font-bold uppercase tracking-wide text-amber-950 md:tracking-widest md:text-amber-100">Penerimaan Peserta Didik Baru</p>
+                            <h2 class="mt-0.5 text-xl font-extrabold text-amber-950 md:text-2xl md:text-white">PPDB Sekarang Dibuka!</h2>
+                            <p class="mt-1 text-sm leading-5 text-amber-950 md:text-amber-100/80">Daftarkan putra-putri Anda sekarang. Tempat terbatas.</p>
                         </div>
                     </div>
-                    <div class="flex shrink-0 flex-col gap-2 sm:flex-row">
+                    <div class="flex shrink-0 items-center justify-center gap-2">
                         <Link :href="route('ppdb.index')"
-                            class="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-amber-700 shadow-lg transition-all hover:bg-amber-50 hover:shadow-xl active:scale-95">
+                            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 md:px-6 py-3 text-sm font-bold text-amber-700 shadow-sm md:shadow-lg transition-all hover:bg-amber-50 hover:shadow-xl active:scale-95">
                             <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                            Daftar PPDB
+                            <span class="md:hidden">Daftar Sekarang</span><span class="hidden md:inline">Daftar PPDB</span>
                         </Link>
                         <Link :href="route('ppdb.check')"
-                            class="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/20 active:scale-95">
+                            class="hidden items-center gap-2 rounded-xl border md:inline-flex border-white/40 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/20 active:scale-95">
                             Cek Status
                         </Link>
                     </div>
@@ -598,86 +588,6 @@ const jsonLd = computed(() => ({
                 </div>
             </div>
         </section>
-
-        <!-- Kontak -->
-        <section id="kontak" class="bg-primary-950 py-20">
-            <div class="mx-auto max-w-6xl px-6">
-                <div class="grid gap-16 lg:grid-cols-2 lg:items-center">
-
-                    <!-- Kiri: heading + CTA -->
-                    <div v-reveal>
-                        <p class="text-xs font-bold uppercase tracking-widest text-amber-400">Hubungi Kami</p>
-                        <h2 class="mt-4 text-5xl font-extrabold leading-none text-white lg:text-6xl">
-                            Kontak<br/>
-                            <span class="text-primary-600">&amp; Lokasi</span>
-                        </h2>
-                        <p class="mt-6 max-w-xs text-sm leading-relaxed text-white/40">
-                            Kami terbuka untuk pertanyaan dan kunjungan. Hubungi kami kapan saja.
-                        </p>
-                        <div class="mt-10">
-                            <Link v-if="!isLoggedIn && canLogin" :href="route('login')"
-                                class="inline-flex items-center gap-2.5 rounded-2xl bg-amber-400 px-7 py-4 text-sm font-bold text-primary-900 shadow-lg transition-all hover:bg-amber-300 active:scale-95">
-                                <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
-                                Masuk ke Portal Akademik
-                            </Link>
-                            <Link v-if="isLoggedIn && dashboardRoute" :href="dashboardRoute"
-                                class="inline-flex items-center gap-2.5 rounded-2xl bg-amber-400 px-7 py-4 text-sm font-bold text-primary-900 shadow-lg transition-all hover:bg-amber-300 active:scale-95">
-                                Buka Dashboard
-                                <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
-                            </Link>
-                        </div>
-                    </div>
-
-                    <!-- Kanan: info list, left-border accent, no cards -->
-                    <div v-reveal="{ delay: 150 }" class="space-y-8">
-
-                        <div v-if="school?.address" class="border-l-2 border-primary-600 pl-5">
-                            <p class="text-xs font-bold uppercase tracking-widest text-white/30">Alamat</p>
-                            <p class="mt-1.5 text-sm leading-relaxed text-white/80">{{ school.address }}</p>
-                        </div>
-
-                        <div v-if="school?.principal_name" class="border-l-2 border-amber-500 pl-5">
-                            <p class="text-xs font-bold uppercase tracking-widest text-white/30">Kepala Sekolah</p>
-                            <p class="mt-1.5 text-sm font-semibold text-white">{{ school.principal_name }}</p>
-                            <p v-if="school.principal_nip" class="mt-0.5 text-xs text-white/30">NIP {{ school.principal_nip }}</p>
-                        </div>
-
-                        <div v-if="school?.phone" class="border-l-2 border-sky-500 pl-5">
-                            <p class="text-xs font-bold uppercase tracking-widest text-white/30">Telepon</p>
-                            <a :href="`tel:${school.phone}`" class="mt-1.5 block text-sm font-semibold text-white transition-colors hover:text-amber-400">{{ school.phone }}</a>
-                        </div>
-
-                        <div v-if="school?.email" class="border-l-2 border-violet-500 pl-5">
-                            <p class="text-xs font-bold uppercase tracking-widest text-white/30">Email</p>
-                            <a :href="`mailto:${school.email}`" class="mt-1.5 block text-sm font-semibold text-white transition-colors hover:text-amber-400">{{ school.email }}</a>
-                        </div>
-
-                        <div v-if="school?.website" class="border-l-2 border-rose-500 pl-5">
-                            <p class="text-xs font-bold uppercase tracking-widest text-white/30">Website</p>
-                            <a :href="school.website" target="_blank" rel="noopener noreferrer" class="mt-1.5 block text-sm font-semibold text-white transition-colors hover:text-amber-400">{{ school.website }}</a>
-                        </div>
-
-                        <p class="pt-2 text-xs text-white/20">Butuh akun? Hubungi operator sekolah.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Footer -->
-        <footer class="bg-primary-950 py-4">
-            <div class="mx-auto max-w-6xl px-6">
-                <div class="flex flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
-                    <div class="flex items-center gap-2.5">
-                        <img v-if="school?.logo" :src="school.logo" alt="Logo" class="size-6 rounded object-contain opacity-70"/>
-                        <span class="text-xs font-semibold text-primary-400">{{ school?.name ?? 'Sistem Manajemen Sekolah' }}</span>
-                        <span v-if="school?.npsn" class="text-xs text-primary-700">· NPSN {{ school.npsn }}</span>
-                    </div>
-                    <p class="text-xs text-primary-700">
-                        &copy; {{ new Date().getFullYear() }} · Hak cipta dilindungi.
-                    </p>
-                </div>
-            </div>
-        </footer>
 
         <!-- Lightbox -->
         <Teleport to="body">

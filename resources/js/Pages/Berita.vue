@@ -2,7 +2,6 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
-import PublicHeader from '@/Components/PublicHeader.vue';
 
 defineOptions({ layout: PublicLayout });
 
@@ -28,13 +27,6 @@ const baseUrl = usePage().props.ziggy?.url ?? '';
 
     <div class="min-h-screen bg-white font-sans antialiased" style="font-family:'Plus Jakarta Sans',sans-serif">
 
-        <PublicHeader
-            :school="school"
-            :can-login="canLogin"
-            :is-logged-in="isLoggedIn"
-            :dashboard-route="dashboardRoute"
-            active-page="berita"
-        />
 
         <!-- Hero kecil -->
         <section class="border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white py-12">
@@ -44,7 +36,7 @@ const baseUrl = usePage().props.ziggy?.url ?? '';
                     <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
                     <span class="text-slate-700 font-medium">Berita & Pengumuman</span>
                 </div>
-                <h1 class="text-3xl font-extrabold text-slate-900 lg:text-4xl">Berita & Pengumuman</h1>
+                <h1 v-reveal class="text-3xl font-extrabold text-slate-900 lg:text-4xl">Berita & Pengumuman</h1>
                 <p class="mt-2 text-slate-500">Informasi terbaru seputar kegiatan dan pengumuman sekolah.</p>
             </div>
         </section>
@@ -55,7 +47,7 @@ const baseUrl = usePage().props.ziggy?.url ?? '';
 
                 <div v-if="posts.data.length" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     <Link
-                        v-for="post in posts.data" :key="post.id"
+                        v-for="(post, i) in posts.data" v-reveal="{ delay: (i % 3) * 60, amount: 16 }" :key="post.id"
                         :href="route('berita.show', post.slug)"
                         class="group flex flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
                     >
@@ -119,15 +111,6 @@ const baseUrl = usePage().props.ziggy?.url ?? '';
             </div>
         </section>
 
-        <!-- Footer -->
-        <footer class="border-t border-slate-100 bg-primary-950 py-6">
-            <div class="mx-auto max-w-6xl px-6 text-center">
-                <p class="text-xs text-primary-500">
-                    &copy; {{ new Date().getFullYear() }} {{ school?.name ?? 'Sistem Manajemen Sekolah' }}
-                    <span v-if="school?.npsn"> · NPSN {{ school.npsn }}</span>
-                </p>
-            </div>
-        </footer>
 
     </div>
 </template>

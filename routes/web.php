@@ -140,6 +140,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Report Card
         Route::get('/report-cards', [KamadReportCard::class, 'index'])->name('report-cards.index');
         Route::get('/report-cards/{reportCard}/review', [KamadReportCard::class, 'review'])->name('report-cards.review');
+        Route::post('/report-cards/generate-selected', [KamadReportCard::class, 'generateSelected'])->name('report-cards.generate-selected');
         Route::post('/report-cards/{classroom}/generate', [KamadReportCard::class, 'generate'])->name('report-cards.generate');
         Route::patch('/report-cards/{reportCard}/approve', [KamadReportCard::class, 'approve'])->name('report-cards.approve');
         Route::patch('/report-cards/{classroom}/approve-all', [KamadReportCard::class, 'approveAll'])->name('report-cards.approve-all');
@@ -201,10 +202,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
              ->name('classrooms.available-teachers');
 
         // Subject management per classroom
-        Route::post('classrooms/{classroom}/subjects', [ClassroomController::class, 'addSubject'])
-             ->name('classrooms.subjects.add');
-        Route::delete('classrooms/{classroom}/subjects/{subject}', [ClassroomController::class, 'removeSubject'])
-             ->name('classrooms.subjects.remove');
+        Route::controller(\App\Http\Controllers\Operator\CurriculumController::class)->group(function () {
+            Route::get('curriculum', 'index')->name('curriculum.index');
+            Route::put('curriculum/{academicYear}/{grade}', 'update')->whereNumber('grade')->name('curriculum.update');
+            Route::post('curriculum/{academicYear}/copy', 'copy')->name('curriculum.copy');
+            Route::post('teacher-subjects/bulk', 'assign')->name('teacher-subjects.bulk');
+        });
         Route::patch('classrooms/{classroom}/subjects/{subject}/teacher', [ClassroomController::class, 'assignSubjectTeacher'])
              ->name('classrooms.subjects.assign-teacher');
 
@@ -231,6 +234,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('students.generate-account');
 
         // Teacher-Subject Assignment
+        Route::get('teacher-subjects/rooms/{classroom}', [TeacherSubjectController::class, 'editRoom'])->name('teacher-subjects.room');
+        Route::patch('teacher-subjects/rooms/{classroom}', [TeacherSubjectController::class, 'updateRoom'])->name('teacher-subjects.room.update');
         Route::resource('teacher-subjects', TeacherSubjectController::class)
             ->only(['index', 'store', 'destroy']);
 
@@ -347,6 +352,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Absensi Guru
         Route::get('/attendance', [GuruAttendance::class, 'index'])->name('attendance.index');
+        Route::get('/attendance/history', [GuruAttendance::class, 'history'])->name('attendance.history');
         Route::post('/attendance', [GuruAttendance::class, 'store'])->name('attendance.store');
         Route::patch('/attendance/{attendance}', [GuruAttendance::class, 'update'])->name('attendance.update');
         Route::delete('/attendance/{attendance}', [GuruAttendance::class, 'destroy'])->name('attendance.destroy');

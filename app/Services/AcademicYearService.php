@@ -66,7 +66,7 @@ class AcademicYearService
     {
         DB::transaction(function () use ($year) {
             $locked = $this->editableYear($year);
-            foreach (['ppdb_settings', 'classrooms', 'student_classrooms', 'assessment_components', 'report_cards',
+            foreach (['ppdb_settings', 'grade_subjects', 'classrooms', 'student_classrooms', 'assessment_components', 'report_cards',
                 'predicate_configs', 'payment_types', 'teacher_subjects', 'student_assessments', 'invoices',
                 'teacher_teaching_hours', 'teacher_honorariums'] as $table) {
                 if (DB::table($table)->where('academic_year_id', $year->id)->exists()) {
@@ -81,25 +81,16 @@ class AcademicYearService
     {
         $previous = $this->getActive();
         $active = Student::where('status', 'active');
-        $enrolled = $previous ? $this->enrolledStudents($previous->id) : null;
-        $promoted = $enrolled ? (clone $enrolled)->whereBetween('grade', [1, 5])->count() : 0;
-        $graduated = $enrolled ? (clone $enrolled)->where('grade', 6)->count() : 0;
+        $promoted = $previous ? (clone $active)->whereBetween('grade', [1, 5])->count() : 0;
+        $graduated = $previous ? (clone $active)->where('grade', 6)->count() : 0;
         $incoming = $this->acceptedApplicants($target->id)->count();
-        $unplaced = $active->whereDoesntHave('classrooms', fn ($q) => $q->where('classrooms.academic_year_id', $target->id));
-        if ($enrolled) {
-            $unplaced->whereNotIn('students.id', (clone $enrolled)->whereBetween('grade', [1, 6])->select('students.id'));
-        }
+        $unplaced = $previous ? $promoted : $active->whereDoesntHave('classrooms',
+            fn ($query) => $query->where('classrooms.academic_year_id', $target->id))->count();
 
         return [
             'previous' => $previous?->name, 'promoted' => $promoted, 'graduated' => $graduated,
-            'incoming' => $incoming, 'unplaced' => $unplaced->count() + $promoted + $incoming,
+            'incoming' => $incoming, 'unplaced' => $unplaced + $incoming,
         ];
-    }
-
-    private function enrolledStudents(int $yearId): \Illuminate\Database\Eloquent\Builder
-    {
-        return Student::where('status', 'active')->whereHas('classrooms',
-            fn ($query) => $query->where('classrooms.academic_year_id', $yearId));
     }
 
     private function acceptedApplicants(int $yearId): \Illuminate\Database\Eloquent\Builder
@@ -139,9 +130,9 @@ class AcademicYearService
             $previousActiveYear?->update(['status' => 'closed']);
             $target->update(['status' => 'active']);
 
-            // Auto promosi siswa yang terdaftar di tahun ajaran yang baru saja ditutup
+            // Proses siswa aktif sebelum menerima angkatan PPDB baru.
             if ($previousActiveYear) {
-                $this->promoteStudents($previousActiveYear->id, $target->id);
+                $this->promoteStudents($target->id);
             }
 
             // Convert pendaftar PPDB yang diterima → jadi siswa baru grade 1
@@ -188,9 +179,11 @@ class AcademicYearService
         }
     }
 
-    private function promoteStudents(int $previousYearId, int $newYearId): void
+    private function promoteStudents(int $newYearId): void
     {
-        $graduating = $this->enrolledStudents($previousYearId)->where('grade', 6)->with('user')->get();
+        DB::table('student_classrooms')->where('academic_year_id', $newYearId)
+            ->whereIn('student_id', Student::where('status', 'active')->select('id'))->delete();
+        $graduating = Student::where('status', 'active')->where('grade', 6)->with('user')->get();
         foreach ($graduating as $student) {
             $student->update(['status' => 'alumni']);
             if ($student->user) {
@@ -199,13 +192,8 @@ class AcademicYearService
             }
         }
 
-        $this->enrolledStudents($previousYearId)->whereBetween('grade', [1, 5])
-            ->select('students.id')->lockForUpdate()->chunkById(500, function ($students) use ($newYearId) {
-                $ids = $students->modelKeys();
-                DB::table('student_classrooms')->where('academic_year_id', $newYearId)
-                    ->whereIn('student_id', $ids)->delete();
-                Student::whereKey($ids)->increment('grade');
-            });
+        Student::where('status', 'active')->whereBetween('grade', [1, 5])
+            ->increment('grade');
     }
 
     public function close(AcademicYear $academicYear): void

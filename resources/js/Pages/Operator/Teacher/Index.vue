@@ -265,7 +265,8 @@ const positionConfig = {
                     <div class="flex items-start justify-between p-4">
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">
-                                {{ initials(teacher.user.name) }}
+                                <img v-if="teacher.user.avatar_url" :src="teacher.user.avatar_url" alt="" class="size-full rounded-[inherit] object-cover">
+                                    <span v-else>{{ initials(teacher.user.name) }}</span>
                             </div>
                             <div class="min-w-0">
                                 <p class="truncate text-sm font-semibold text-slate-800">{{ teacher.user.name }}</p>
@@ -351,7 +352,8 @@ const positionConfig = {
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-3">
                                     <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">
-                                        {{ initials(teacher.user.name) }}
+                                        <img v-if="teacher.user.avatar_url" :src="teacher.user.avatar_url" alt="" class="size-full rounded-[inherit] object-cover">
+                                    <span v-else>{{ initials(teacher.user.name) }}</span>
                                     </div>
                                     <div>
                                         <p class="text-sm font-semibold text-slate-800">{{ teacher.user.name }}</p>

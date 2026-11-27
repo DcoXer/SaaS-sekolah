@@ -14,7 +14,7 @@ class StoreClassroomRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'academic_year_id'    => ['required', 'exists:academic_years,id'],
+            'academic_year_id'    => ['required', \Illuminate\Validation\Rule::exists('academic_years','id')->where('status','active')],
             'name'                => ['required', 'string', 'max:50'],
             'grade'               => ['required', 'integer', 'between:1,6'],
             'homeroom_teacher_id' => ['nullable', 'exists:teachers,id'],

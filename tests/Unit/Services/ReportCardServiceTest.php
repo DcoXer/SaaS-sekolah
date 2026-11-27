@@ -157,7 +157,7 @@ class ReportCardServiceTest extends TestCase
             'classroom_id'     => $this->classroom->id,
             'academic_year_id' => $this->academicYear->id,
             'semester'         => 1,
-            'status'           => 'published',
+            'status'           => 'approved',
         ]);
 
         $result = $this->service->getByStudent($this->student, $this->academicYear, 1);

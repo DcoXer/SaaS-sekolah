@@ -21,32 +21,36 @@ class AboutPageController extends Controller
         $role    = $user?->getRoleNames()->first();
         $setting = SchoolSetting::current();
 
+        $heads = User::role('kamad')->get(['id', 'name', 'avatar']);
+        $principal = $heads->firstWhere('name', $setting?->principal_name);
+        if (! $principal && $heads->count() === 1 && (! $setting?->principal_name || $heads->first()->name === 'Kepala Madrasah')) {
+            $principal = $heads->first();
+        }
+
         $school = $setting ? [
             'name'           => $setting->name,
             'tagline'        => $setting->tagline,
             'npsn'           => $setting->npsn,
-            'principal_name' => $setting->principal_name,
+            'principal_name' => $setting->principal_name ?: $principal?->name,
+            'principal_photo' => $principal?->avatar_url,
             'address'        => $setting->address,
             'phone'          => $setting->phone,
             'email'          => $setting->email,
-            'website'        => $setting->website,
+            'website'        => $setting->publicWebsite(),
             'description'    => $setting->description,
             'vision'         => $setting->vision,
             'mission'        => $setting->mission,
             'history'        => $setting->history,
             'logo'           => $setting->logo  ? Storage::disk('public')->url($setting->logo)  : null,
-            'stamp'          => $setting->stamp ? Storage::disk('public')->url($setting->stamp) : null,
         ] : null;
 
         $mapTeacher = fn (Teacher $t) => [
-            'id'    => $t->id,
             'name'  => $t->user->name,
-            'nip'   => $t->nip,
-            'photo' => $t->photo ? Storage::disk('public')->url($t->photo) : null,
+            'position' => $t->position,
+            'photo' => $t->user->avatar_url ?? ($t->photo ? Storage::disk('public')->url($t->photo) : null),
         ];
 
         $mapUser = fn (User $u) => [
-            'id'    => $u->id,
             'name'  => $u->name,
             'photo' => $u->avatar ? Storage::disk('public')->url($u->avatar) : null,
         ];
@@ -68,7 +72,7 @@ class AboutPageController extends Controller
             'isLoggedIn'     => $user !== null,
             'dashboardRoute' => $role ? $this->resolveDashboardRoute($role) : null,
             'ppdbActive'     => $ppdb?->isRegistrationOpen() ?? false,
-            'heroPhotos'     => SchoolHeroPhoto::forPage('tentang')->map(fn ($p) => Storage::disk('public')->url($p->file_path))->values()->all(),
+            'heroPhotos'     => SchoolHeroPhoto::forPage('tentang')->map(fn ($photo) => Storage::disk('public')->url($photo->file_path))->values()->all(),
             'stats'  => [
                 'students'         => Student::where('status', 'active')->count(),
                 'teachers'         => Teacher::count(),

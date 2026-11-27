@@ -47,7 +47,8 @@ class ReportCardService
         AcademicYear $academicYear,
         int $semester
     ): void {
-        $students = $classroom->students;
+        abort_unless($classroom->academic_year_id == $academicYear->id, 422, 'Rombel harus sesuai tahun ajaran rapor.');
+        $students = $classroom->students()->wherePivot('academic_year_id', $academicYear->id)->get();
 
         abort_if($students->isEmpty(), 422, 'Kelas ini belum memiliki siswa. Tambahkan siswa ke kelas terlebih dahulu.');
 

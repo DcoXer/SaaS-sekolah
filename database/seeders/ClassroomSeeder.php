@@ -3,16 +3,15 @@
 namespace Database\Seeders;
 
 use App\Models\AcademicYear;
-use App\Models\Classroom;
 use App\Models\Subject;
 use App\Models\Teacher;
-use App\Models\TeacherSubject;
+use App\Services\CurriculumService;
 use App\Services\ClassroomService;
 use Illuminate\Database\Seeder;
 
 class ClassroomSeeder extends Seeder
 {
-    public function __construct(private ClassroomService $service) {}
+    public function __construct(private ClassroomService $service, private CurriculumService $curriculum) {}
 
     public function run(): void
     {
@@ -38,21 +37,13 @@ class ClassroomSeeder extends Seeder
         ];
 
         foreach ($lowerClasses as $data) {
-            $classroom = Classroom::create([
+            $this->curriculum->save($year->id, $data['grade'], $subjects->toBase()->only($mapelBawah)->pluck('id')->all(), []);
+            $classroom = $this->service->create([
                 'academic_year_id' => $year->id,
                 'name'             => $data['name'],
                 'grade'            => $data['grade'],
             ]);
 
-            // Tambahkan mapel ke kelas terlebih dahulu
-            foreach ($mapelBawah as $subjectName) {
-                $subject = $subjects[$subjectName] ?? null;
-                if ($subject) {
-                    $this->service->addSubjectToClassroom($classroom, $subject, $year);
-                }
-            }
-
-            // assignGuruKelas → set homeroom_teacher_id + update semua teacher_subjects
             $this->service->assignGuruKelas($classroom, $teachers[$data['teacher']], $year);
         }
 
@@ -90,7 +81,8 @@ class ClassroomSeeder extends Seeder
         ];
 
         foreach ($upperClasses as $data) {
-            $classroom = Classroom::create([
+            $this->curriculum->save($year->id, $data['grade'], $subjects->toBase()->only([...array_keys($subjectTeacherMap), 'PJOK'])->pluck('id')->all(), []);
+            $classroom = $this->service->create([
                 'academic_year_id' => $year->id,
                 'name'             => $data['name'],
                 'grade'            => $data['grade'],
@@ -105,29 +97,14 @@ class ClassroomSeeder extends Seeder
                 $teacher = $teachers[$teacherEmail] ?? null;
                 if (!$subject || !$teacher) continue;
 
-                // Tambah mapel ke kelas (teacher_id nullable dulu)
-                TeacherSubject::firstOrCreate(
-                    [
-                        'subject_id'       => $subject->id,
-                        'classroom_id'     => $classroom->id,
-                        'academic_year_id' => $year->id,
-                    ],
-                    ['teacher_id' => $teacher->id]
-                );
+                $this->service->assignSubjectTeacher($classroom, $subject, $teacher, $year);
             }
 
             // PJOK
             $pjok        = $subjects['PJOK'] ?? null;
             $pjokTeacher = $teachers[$pjokTeacherByGrade[$data['grade']]] ?? null;
             if ($pjok && $pjokTeacher) {
-                TeacherSubject::firstOrCreate(
-                    [
-                        'subject_id'       => $pjok->id,
-                        'classroom_id'     => $classroom->id,
-                        'academic_year_id' => $year->id,
-                    ],
-                    ['teacher_id' => $pjokTeacher->id]
-                );
+                $this->service->assignSubjectTeacher($classroom, $pjok, $pjokTeacher, $year);
             }
         }
     }

@@ -53,25 +53,31 @@ class StudentImportExportController extends Controller
 
     public function downloadTemplate()
     {
-        // Build template in-memory as CSV
         $headers = ['NISN', 'NIK', 'Nama', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir', 'Kelas', 'Alamat', 'Nama Ayah', 'Nama Ibu', 'Nama Wali'];
         $rows    = [
             ['0136474090', '3671051912130001', 'Contoh Nama Siswa', 'Laki-laki', 'Jakarta', '2013-12-19', '6', 'Jl. Contoh No. 1', 'Budi Santoso', 'Siti Rahayu', 'Budi Santoso'],
             ['0987654321', '3671052001140002', 'Contoh Nama Siswi', 'Perempuan', 'Bandung', '2014-01-20', '5', 'Jl. Contoh No. 2', 'Ahmad Yani', 'Dewi Sari', 'Ahmad Yani'],
         ];
 
-        $callback = function () use ($headers, $rows) {
-            $handle = fopen('php://output', 'w');
-            fputcsv($handle, $headers);
-            foreach ($rows as $row) {
-                fputcsv($handle, $row);
+        return response()->streamDownload(function () use ($headers, $rows) {
+            $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+            $sheet = $book->getActiveSheet()->setTitle('Siswa');
+            $sheet->fromArray($headers);
+            foreach ($rows as $index => $row) {
+                foreach ($row as $col => $value) {
+                    $sheet->setCellValueExplicit([$col + 1, $index + 2], $value, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                }
             }
-            fclose($handle);
-        };
-
-        return response()->streamDownload($callback, 'template_siswa.csv', [
-            'Content-Type' => 'text/csv',
-        ]);
+            foreach (range('A', 'K') as $column) {
+                $sheet->getColumnDimension($column)->setWidth(22);
+            }
+            foreach (['A', 'B', 'F'] as $column) {
+                $sheet->getStyle("$column:$column")->getNumberFormat()->setFormatCode('@');
+            }
+            $sheet->freezePane('A2');
+            $sheet->addTable(new \PhpOffice\PhpSpreadsheet\Worksheet\Table('A1:K3', 'DaftarSiswa'));
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save('php://output');
+        }, 'template_siswa.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     public function preview(Request $request)

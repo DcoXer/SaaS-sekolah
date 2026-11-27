@@ -24,17 +24,24 @@ class AttendanceController extends Controller
         $year  = (int) request('year', now()->year);
 
         $calendar = $this->service->getCalendar($teacher, $month, $year);
-        $summary  = $this->service->getMonthlySummary($teacher, $month, $year);
         $school   = SchoolSetting::current();
 
         return Inertia::render('Guru/Attendance/Index', [
             'calendar'      => array_values($calendar),
-            'summary'       => $summary,
             'currentMonth'  => $month,
             'currentYear'   => $year,
             'schoolLat'     => $school?->latitude ? (float) $school->latitude : null,
             'schoolLng'     => $school?->longitude ? (float) $school->longitude : null,
             'schoolRadius'  => $school?->attendance_radius ?? 100,
+        ]);
+    }
+
+    public function history(): Response
+    {
+        $teacher = auth()->user()->teacher;
+        abort_unless($teacher, 403);
+        return Inertia::render('Guru/Attendance/History', [
+            'records' => TeacherAttendance::where('teacher_id', $teacher->id)->orderByDesc('date')->paginate(31),
         ]);
     }
 

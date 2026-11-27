@@ -155,12 +155,13 @@ class AcademicYearServiceTest extends TestCase
         $nextRoom->students()->attach($other->id, ['academic_year_id' => $pending->id]);
 
         $preview = $this->service->activationPreview($pending);
-        $this->assertSame(5, $preview['promoted']);
-        $this->assertSame(5, $preview['unplaced']);
+        $this->assertSame(6, $preview['promoted']);
+        $this->assertSame(6, $preview['unplaced']);
         $this->service->approve($pending);
         $this->service->activate($pending);
 
-        $this->assertSame([$other->id], $nextRoom->students()->pluck('students.id')->all());
+        $this->assertSame([], $nextRoom->students()->pluck('students.id')->all());
+        $this->assertEquals(3, $other->fresh()->grade);
         $this->assertEquals(6, $classroom->students()->count());
         // Grade 1-5 naik satu tingkat
         foreach (range(1, 5) as $originalGrade) {
@@ -244,6 +245,27 @@ class AcademicYearServiceTest extends TestCase
         $this->assertNotEquals($linked->id, $next->id);
         $this->assertEquals($first->id, $legacy->fresh()->academic_year_id);
         $this->assertSame($next->id, $settings->getSetting()->id);
+    }
+
+    public function test_admission_fee_follows_admission_year_before_activation(): void
+    {
+        $this->previousClassroom();
+        $future = $this->service->create(['name' => '2025/2026', 'start_date' => '2025-07-01', 'end_date' => '2026-06-30']);
+        $setting = \App\Models\PpdbSetting::create([
+            'academic_year_id' => $future->id, 'title' => 'PPDB', 'quota' => 10, 'uang_masuk_amount' => 45000,
+            'registration_start' => '2025-01-01', 'registration_end' => '2025-06-01',
+        ]);
+        $applicant = $setting->registrations()->create([
+            'registration_number' => 'TEST-FEE', 'full_name' => 'Calon', 'gender' => 'female', 'status' => 'pending',
+            'birth_place' => 'Jakarta', 'birth_date' => '2018-01-01', 'address' => 'Jakarta',
+            'parent_name' => 'Wali', 'parent_phone' => '0000000000',
+        ]);
+        app(\App\Services\PpdbService::class)->accept($applicant, User::factory()->create()->id);
+
+        $this->assertDatabaseHas('invoices', [
+            'ppdb_registration_id' => $applicant->id, 'student_id' => null, 'amount' => 45000,
+            'academic_year_id' => $future->id,
+        ]);
     }
 
     public function test_activation_only_converts_accepted_applicants_for_the_target_year(): void

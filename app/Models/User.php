@@ -23,7 +23,7 @@ class User extends Authenticatable
     public function getAvatarUrlAttribute(): ?string
     {
         return $this->avatar
-            ? \Illuminate\Support\Facades\Storage::url($this->avatar)
+            ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar)
             : null;
     }
 

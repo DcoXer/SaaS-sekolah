@@ -26,6 +26,9 @@ class SubjectService
 
     public function delete(Subject $subject): void
     {
+        if (\Illuminate\Support\Facades\DB::table('grade_subjects')->where('subject_id', $subject->id)->exists() || $subject->teacherSubjects()->exists() || \App\Models\AssessmentComponent::where('subject_id', $subject->id)->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['subject' => 'Mapel ini sudah dipakai dalam penugasan atau penilaian. Riwayatnya perlu disimpan.']);
+        }
         $subject->delete();
     }
 }

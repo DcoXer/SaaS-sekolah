@@ -57,6 +57,14 @@ class PublicSchoolPostController extends Controller
 
         return inertia('BeritaDetail', [
             'post'           => $this->formatPost($post),
+            'related'        => SchoolPost::published()->where('id', '!=', $post->id)
+                ->reorder()->orderByRaw('CASE WHEN category = ? THEN 0 ELSE 1 END', [$post->category])
+                ->orderByDesc('published_at')->orderByDesc('id')->limit(3)
+                ->get(['id','slug','title','published_at','cover_image'])->map(fn ($item) => [
+                    'slug' => $item->slug, 'title' => $item->title,
+                    'date' => $item->published_at?->locale('id')->isoFormat('D MMMM YYYY'),
+                    'image' => $item->cover_image ? Storage::disk('public')->url($item->cover_image) : null,
+                ]),
             'school'         => $this->schoolData(),
             'canLogin'       => Route::has('login'),
             'isLoggedIn'     => $user !== null,

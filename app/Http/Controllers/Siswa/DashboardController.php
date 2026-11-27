@@ -39,6 +39,7 @@ class DashboardController extends Controller
         $classroom = null;
         if ($student && $activeYear) {
             $classroom = $student->classrooms()
+                ->where('classrooms.academic_year_id', $activeYear->id)
                 ->wherePivot('academic_year_id', $activeYear->id)
                 ->first()?->name;
         }

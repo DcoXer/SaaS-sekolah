@@ -27,7 +27,7 @@ class BulkInputScoreRequest extends FormRequest
                 'required',
                 // Siswa harus terdaftar di kelas yang sama dengan komponen nilai
                 Rule::exists('student_classrooms', 'student_id')
-                    ->where('classroom_id', $classroomId),
+                    ->where('classroom_id', $classroomId)->where('academic_year_id', $component?->academic_year_id),
             ],
             'scores.*.score'       => [
                 'nullable',

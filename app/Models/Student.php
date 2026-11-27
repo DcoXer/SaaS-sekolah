@@ -16,6 +16,7 @@ class Student extends Model
     public function classrooms()
     {
         return $this->belongsToMany(Classroom::class, 'student_classrooms')
+            ->whereColumn('classrooms.academic_year_id', 'student_classrooms.academic_year_id')
             ->withPivot('academic_year_id')
             ->withTimestamps();
     }

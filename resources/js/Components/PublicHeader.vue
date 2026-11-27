@@ -17,7 +17,10 @@ const menuToggle = ref(null);
 const mobileOpen = ref(false);
 const onScroll   = () => { scrolled.value = window.scrollY > 60; };
 
-onMounted(() => window.addEventListener('scroll', onScroll));
+onMounted(() => {
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+});
 onUnmounted(() => window.removeEventListener('scroll', onScroll));
 
 const close = () => { mobileOpen.value = false; };
@@ -121,7 +124,7 @@ const mobileNavClass = (page) => [
             leave-from-class="opacity-100 translate-y-0"
             leave-to-class="opacity-0 -translate-y-3"
         >
-            <div v-if="mobileOpen" class="max-h-[calc(100dvh-4rem-1px)] overflow-y-auto overscroll-contain border-t border-slate-100 bg-white px-4 pb-4 pt-2 md:hidden">
+            <div v-if="mobileOpen" class="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem-1px)] overflow-y-auto overscroll-contain border-t border-slate-100 bg-white px-4 pb-4 pt-2 md:hidden">
                 <div class="flex flex-col gap-0.5">
                     <Link :href="route('welcome')"      :class="mobileNavClass('')"       @click="close">Beranda</Link>
                     <Link :href="route('tentang')"      :class="mobileNavClass('tentang')" @click="close">Tentang</Link>

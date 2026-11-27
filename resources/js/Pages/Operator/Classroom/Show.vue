@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
+import BulkChecklist from '@/Components/BulkChecklist.vue';
 import Modal from '@/Components/Modal.vue';
 import BackButton from '@/Components/BackButton.vue';
 import FilterSelect from '@/Components/FilterSelect.vue';
@@ -9,22 +10,12 @@ import { ref, computed } from 'vue';
 const props = defineProps({
     classroom:      { type: Object, required: true },
     teachers:       { type: Array,  required: true },
-    allSubjects:    { type: Array,  required: true },
     peerClassrooms: { type: Array,  default: () => [] },
 });
 
-const isLower = props.classroom.grade <= 3;
-const isUpper = props.classroom.grade >= 4;
-
-// Subjects already in this classroom (from teacherSubjects)
-const classroomSubjectIds = computed(() =>
-    (props.classroom.teacher_subjects ?? []).map(ts => ts.subject_id)
-);
-
-// Subjects NOT yet in this classroom
-const availableSubjectsToAdd = computed(() =>
-    props.allSubjects.filter(s => !classroomSubjectIds.value.includes(s.id))
-);
+const editable = computed(() => props.classroom.academic_year?.status === 'active');
+const isLower = computed(() => props.classroom.grade <= 3);
+const isUpper = computed(() => props.classroom.grade >= 4);
 
 // ── Edit form ─────────────────────────────────────────────────────────────────
 const editForm = useForm({
@@ -92,35 +83,6 @@ const submitAssignWaliKelas = () => {
     });
 };
 
-// ── Add Subject (checklist modal) ─────────────────────────────────────────────
-const showAddSubject     = ref(false);
-const selectedSubjectId  = ref('');
-const addSubjectForm     = useForm({ subject_id: '' });
-
-const openAddSubject = () => {
-    selectedSubjectId.value = '';
-    addSubjectForm.reset();
-    showAddSubject.value = true;
-};
-
-const submitAddSubject = () => {
-    addSubjectForm.subject_id = selectedSubjectId.value;
-    addSubjectForm.post(route('operator.classrooms.subjects.add', props.classroom.id), {
-        onSuccess: () => { showAddSubject.value = false; },
-    });
-};
-
-// ── Remove Subject ────────────────────────────────────────────────────────────
-const removeSubjectTarget = ref(null);
-const removeSubjectForm   = useForm({});
-
-const submitRemoveSubject = () => {
-    removeSubjectForm.delete(
-        route('operator.classrooms.subjects.remove', [props.classroom.id, removeSubjectTarget.value.subject_id]),
-        { onSuccess: () => { removeSubjectTarget.value = null; } }
-    );
-};
-
 // ── Assign Teacher per Subject (grade 4-6) ────────────────────────────────────
 const showAssignTeacher   = ref(false);
 const assignTeacherTarget = ref(null); // the teacher_subject record
@@ -151,11 +113,13 @@ const submitAssignTeacher = () => {
 // ── Assign Siswa ──────────────────────────────────────────────────────────────
 const showAssignSiswa        = ref(false);
 const availableSiswa         = ref([]);
+const loadFailed = ref(false);
 const loadingSiswa           = ref(false);
 const selectedStudentIds     = ref([]);
 const assignSiswaForm        = useForm({ student_ids: [] });
 
 const openAssignSiswa = async () => {
+    loadFailed.value = false;
     loadingSiswa.value = true;
     showAssignSiswa.value = true;
     selectedStudentIds.value = [];
@@ -164,16 +128,11 @@ const openAssignSiswa = async () => {
         if (!res.ok) throw new Error(res.statusText);
         availableSiswa.value = await res.json();
     } catch {
+        loadFailed.value = true;
         availableSiswa.value = [];
     } finally {
         loadingSiswa.value = false;
     }
-};
-
-const toggleStudent = (id) => {
-    const idx = selectedStudentIds.value.indexOf(id);
-    if (idx === -1) selectedStudentIds.value.push(id);
-    else selectedStudentIds.value.splice(idx, 1);
 };
 
 const submitAssignSiswa = () => {
@@ -197,19 +156,12 @@ const removeStudentsForm = useForm({
     student_ids: [],
 });
 
-const toggleInClass = (studentId) => {
-    const id = Number(studentId);
-    selectedInClass.value = selectedInClass.value.includes(id)
-        ? selectedInClass.value.filter(x => x !== id)
-        : [...selectedInClass.value, id];
-};
-
 const clearInClassSelection = () => { selectedInClass.value = []; };
 
 const openMoveStudents = () => {
     moveStudentsForm.reset();
     moveStudentsForm.clearErrors();
-    moveStudentsForm.target_classroom_id = '';
+    moveStudentsForm.target_classroom_id = props.peerClassrooms.length === 1 ? props.peerClassrooms[0].id : '';
     showMoveStudents.value = true;
 };
 
@@ -301,7 +253,7 @@ const peerClassroomOptions = computed(() =>
                     </div>
                 </div>
                 <button
-                    @click="showDelete = true"
+                    v-if="editable" @click="showDelete = true"
                     class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 transition-[background-color,border-color] duration-150 hover:bg-red-50"
                 >
                     <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -313,18 +265,16 @@ const peerClassroomOptions = computed(() =>
 
             <!-- Main: Students -->
             <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-7">
-                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-800">Siswa</h3>
-                        <p class="mt-0.5 text-xs text-slate-400">Daftar siswa yang terdaftar di kelas ini.</p>
+                        <p class="mt-0.5 text-xs text-slate-400">{{ editable ? 'Tambahkan siswa aktif yang belum memiliki rombel pada tingkat ini.' : 'Arsip anggota rombel tahun ' + classroom.academic_year?.name }}</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span v-if="selectedInClass.length > 0" class="hidden sm:inline text-xs text-slate-500">
-                            {{ selectedInClass.length }} dipilih
-                        </span>
+                    <div class="flex flex-wrap items-center gap-2">
+
                         <button
                             type="button"
-                            @click="openMoveStudents"
+                            v-if="editable" @click="openMoveStudents"
                             :disabled="selectedInClass.length === 0 || peerClassrooms.length === 0"
                             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-[background-color,border-color] duration-150 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
@@ -332,7 +282,7 @@ const peerClassroomOptions = computed(() =>
                         </button>
                         <button
                             type="button"
-                            @click="openRemoveStudents"
+                            v-if="editable" @click="openRemoveStudents"
                             :disabled="selectedInClass.length === 0"
                             class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 transition-[background-color,border-color] duration-150 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
@@ -340,7 +290,7 @@ const peerClassroomOptions = computed(() =>
                         </button>
                         <button
                             type="button"
-                            @click="openAssignSiswa"
+                            v-if="editable" @click="openAssignSiswa"
                             class="inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-white transition-[background-color] duration-150 hover:bg-primary-600"
                         >
                             <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
@@ -352,23 +302,14 @@ const peerClassroomOptions = computed(() =>
                 </div>
 
                 <div v-if="classroom.students?.length > 0">
-                    <ul class="divide-y divide-slate-100">
+                    <BulkChecklist v-if="editable" v-model="selectedInClass" label="anggota rombel" class="p-4" :options="classroom.students.map(s => ({ id:s.id, label:s.name, detail:[s.nisn,s.nis].filter(Boolean).join(' / ') }))" />
+                    <ul v-else class="divide-y divide-slate-100">
                         <li
                             v-for="student in classroom.students"
                             :key="student.id"
                             class="flex items-center gap-3 px-5 py-3 transition-[background-color] duration-150 hover:bg-slate-50"
                         >
-                            <button
-                                type="button"
-                                @click="toggleInClass(student.id)"
-                                class="flex size-5 shrink-0 items-center justify-center rounded border border-slate-300 bg-white"
-                                :class="selectedInClass.includes(student.id) ? 'border-primary-500 bg-primary-500' : ''"
-                                :aria-label="selectedInClass.includes(student.id) ? 'Batalkan pilihan' : 'Pilih siswa'"
-                            >
-                                <svg v-if="selectedInClass.includes(student.id)" class="size-3 text-white" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                                </svg>
-                            </button>
+
                             <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-semibold text-sky-700">
                                 {{ student.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) }}
                             </div>
@@ -390,7 +331,7 @@ const peerClassroomOptions = computed(() =>
             <div class="space-y-5 lg:col-span-5">
 
             <!-- Edit form card -->
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div v-if="editable" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div class="border-b border-slate-100 px-5 py-4">
                     <h3 class="text-sm font-semibold text-slate-800">Edit Data Kelas</h3>
                 </div>
@@ -444,13 +385,13 @@ const peerClassroomOptions = computed(() =>
 
             <!-- ══ GRADE 1-3: Guru Kelas ════════════════════════════════════════ -->
             <div v-if="isLower" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-800">Guru Kelas</h3>
                         <p class="mt-0.5 text-xs text-slate-400">Guru kelas mengajar semua mata pelajaran di kelas ini.</p>
                     </div>
                     <button
-                        @click="openAssignGuruKelas"
+                        v-if="editable" @click="openAssignGuruKelas"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-white transition-[background-color] duration-150 hover:bg-primary-600"
                     >
                         <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
@@ -476,13 +417,13 @@ const peerClassroomOptions = computed(() =>
 
             <!-- ══ GRADE 4-6: Wali Kelas ════════════════════════════════════════ -->
             <div v-if="isUpper" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-800">Wali Kelas</h3>
                         <p class="mt-0.5 text-xs text-slate-400">Guru bidang yang bertugas sebagai wali kelas.</p>
                     </div>
                     <button
-                        @click="openAssignWaliKelas"
+                        v-if="editable" @click="openAssignWaliKelas"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-white transition-[background-color] duration-150 hover:bg-primary-600"
                     >
                         <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
@@ -508,7 +449,7 @@ const peerClassroomOptions = computed(() =>
 
             <!-- ══ Mata Pelajaran (both grades) ═══════════════════════════════════ -->
             <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-800">Mata Pelajaran</h3>
                         <p class="mt-0.5 text-xs text-slate-400">
@@ -516,16 +457,7 @@ const peerClassroomOptions = computed(() =>
                             <template v-else>Mapel yang diajarkan di kelas ini beserta gurunya.</template>
                         </p>
                     </div>
-                    <button
-                        v-if="availableSubjectsToAdd.length > 0"
-                        @click="openAddSubject"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-white transition-[background-color] duration-150 hover:bg-primary-600"
-                    >
-                        <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        Tambah
-                    </button>
+                    <Link v-if="editable" :href="route('operator.curriculum.index')" class="text-xs font-semibold text-primary-700">Kurikulum per tingkat</Link>
                 </div>
 
                 <!-- Grade 1-3: simple list, no teacher column -->
@@ -551,21 +483,13 @@ const peerClassroomOptions = computed(() =>
                                         </p>
                                     </div>
                                 </div>
-                                <button
-                                    @click="removeSubjectTarget = ts"
-                                    class="inline-flex size-7 items-center justify-center rounded-lg text-slate-300 transition-[background-color,color] duration-150 hover:bg-red-50 hover:text-red-500"
-                                    aria-label="Hapus mapel dari kelas"
-                                >
-                                    <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                </button>
+
                             </li>
                         </ul>
                     </div>
                     <div v-else class="px-5 py-5 text-center">
                         <p class="text-sm text-slate-400">Belum ada mata pelajaran di kelas ini.</p>
-                        <p class="mt-1 text-xs text-slate-300">Klik "Tambah" untuk memasukkan mapel.</p>
+                        <p class="mt-1 text-xs text-slate-300">Daftar mapel mengikuti kurikulum tingkat ini.</p>
                     </div>
                 </template>
 
@@ -596,7 +520,7 @@ const peerClassroomOptions = computed(() =>
                                 </div>
                                 <div class="flex shrink-0 items-center gap-1 pl-2">
                                     <button
-                                        @click="openAssignTeacher(ts)"
+                                        v-if="editable" @click="openAssignTeacher(ts)"
                                         class="inline-flex size-7 items-center justify-center rounded-lg text-slate-400 transition-[background-color,color] duration-150 hover:bg-slate-100 hover:text-slate-700"
                                         aria-label="Tugaskan guru"
                                     >
@@ -604,22 +528,14 @@ const peerClassroomOptions = computed(() =>
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                                         </svg>
                                     </button>
-                                    <button
-                                        @click="removeSubjectTarget = ts"
-                                        class="inline-flex size-7 items-center justify-center rounded-lg text-slate-300 transition-[background-color,color] duration-150 hover:bg-red-50 hover:text-red-500"
-                                        aria-label="Hapus mapel dari kelas"
-                                    >
-                                        <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
-                                    </button>
+
                                 </div>
                             </li>
                         </ul>
                     </div>
                     <div v-else class="px-5 py-5 text-center">
                         <p class="text-sm text-slate-400">Belum ada mata pelajaran di kelas ini.</p>
-                        <p class="mt-1 text-xs text-slate-300">Klik "Tambah" untuk memasukkan mapel.</p>
+                        <p class="mt-1 text-xs text-slate-300">Daftar mapel mengikuti kurikulum tingkat ini.</p>
                     </div>
                 </template>
             </div>
@@ -742,64 +658,6 @@ const peerClassroomOptions = computed(() =>
             </div>
         </Modal>
 
-        <!-- ══ Modal: Tambah Mapel ═════════════════════════════════════════════ -->
-        <Modal :show="showAddSubject" max-width="sm" @close="showAddSubject = false">
-            <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-                <h3 class="text-base font-bold text-slate-900">Tambah Mata Pelajaran</h3>
-                <button
-                    type="button"
-                    @click="showAddSubject = false"
-                    class="flex size-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                >
-                    <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <div class="px-6 py-5">
-                <p class="mb-3 text-xs text-slate-500">Pilih mata pelajaran yang akan ditambahkan ke kelas ini:</p>
-                <div class="max-h-64 space-y-1.5 overflow-y-auto">
-                    <label
-                        v-for="subject in availableSubjectsToAdd"
-                        :key="subject.id"
-                        :class="[
-                            'flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-2.5 transition-[border-color,background-color] duration-150',
-                            selectedSubjectId === String(subject.id)
-                                ? 'border-primary-400 bg-primary-50'
-                                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
-                        ]"
-                    >
-                        <input type="radio" :value="String(subject.id)" v-model="selectedSubjectId" class="sr-only" />
-                        <div
-                            :class="[
-                                'flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition-[border-color,background-color] duration-150',
-                                selectedSubjectId === String(subject.id) ? 'border-primary-500 bg-primary-500' : 'border-slate-300',
-                            ]"
-                        >
-                            <div v-if="selectedSubjectId === String(subject.id)" class="size-1.5 rounded-full bg-white"></div>
-                        </div>
-                        <span class="text-sm font-medium text-slate-800">{{ subject.name }}</span>
-                    </label>
-                </div>
-                <p v-if="addSubjectForm.errors.subject_id" class="mt-2 text-xs text-red-500">{{ addSubjectForm.errors.subject_id }}</p>
-            </div>
-
-            <div class="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
-                <button type="button" @click="showAddSubject = false" class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
-                <button
-                    @click="submitAddSubject"
-                    :disabled="addSubjectForm.processing || !selectedSubjectId"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-60"
-                >
-                    <svg v-if="addSubjectForm.processing" class="size-4 animate-spin" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-                    </svg>
-                    {{ addSubjectForm.processing ? 'Menyimpan...' : 'Tambahkan' }}
-                </button>
-            </div>
-        </Modal>
-
         <!-- ══ Modal: Tugaskan Guru ke Mapel (grade 4-6) ═══════════════════════ -->
         <Modal :show="showAssignTeacher" max-width="sm" @close="showAssignTeacher = false">
             <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
@@ -855,41 +713,6 @@ const peerClassroomOptions = computed(() =>
             </div>
         </Modal>
 
-        <!-- ══ Modal: Hapus Mapel dari Kelas ═══════════════════════════════════ -->
-        <Modal :show="!!removeSubjectTarget" max-width="sm" @close="removeSubjectTarget = null">
-            <div class="px-6 py-5">
-                <div class="mb-4 flex size-10 items-center justify-center rounded-full bg-red-100">
-                    <svg class="size-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                    </svg>
-                </div>
-                <h3 class="text-balance text-base font-bold text-slate-900">Hapus Mata Pelajaran</h3>
-                <p class="text-pretty mt-1.5 text-sm text-slate-500">
-                    Hapus <span class="font-semibold text-slate-700">{{ removeSubjectTarget?.subject?.name }}</span> dari kelas ini?
-                    Data nilai komponen yang terkait juga akan ikut terhapus.
-                </p>
-            </div>
-            <div class="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
-                <button
-                    type="button"
-                    @click="removeSubjectTarget = null"
-                    class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
-                >
-                    Batal
-                </button>
-                <button
-                    @click="submitRemoveSubject"
-                    :disabled="removeSubjectForm.processing"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600 disabled:opacity-60"
-                >
-                    <svg v-if="removeSubjectForm.processing" class="size-4 animate-spin" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-                    </svg>
-                    {{ removeSubjectForm.processing ? 'Menghapus...' : 'Ya, Hapus' }}
-                </button>
-            </div>
-        </Modal>
-
         <!-- ══ Modal: Assign Siswa ═════════════════════════════════════════════ -->
         <Modal :show="showAssignSiswa" max-width="sm" @close="showAssignSiswa = false">
             <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
@@ -907,47 +730,11 @@ const peerClassroomOptions = computed(() =>
 
             <div class="px-6 py-5">
                 <div v-if="loadingSiswa" class="py-6 text-center text-sm text-slate-400">Memuat data...</div>
+                <button v-else-if="loadFailed" class="text-sm text-primary-700" @click="openAssignSiswa">Daftar gagal dimuat. Coba lagi</button>
                 <div v-else-if="availableSiswa.length === 0" class="py-6 text-center text-sm text-slate-400">
                     Tidak ada siswa tingkat {{ classroom.grade }} yang belum masuk rombel.
                 </div>
-                <div v-else class="max-h-72 space-y-1.5 overflow-y-auto">
-                    <label
-                        v-for="student in availableSiswa"
-                        :key="student.id"
-                        :class="[
-                            'flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-2.5 transition-[border-color,background-color] duration-150',
-                            selectedStudentIds.includes(student.id)
-                                ? 'border-primary-400 bg-primary-50'
-                                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
-                        ]"
-                    >
-                        <input
-                            type="checkbox"
-                            :value="student.id"
-                            :checked="selectedStudentIds.includes(student.id)"
-                            @change="toggleStudent(student.id)"
-                            class="sr-only"
-                        />
-                        <div
-                            :class="[
-                                'flex size-4 shrink-0 items-center justify-center rounded border-2 transition-[border-color,background-color] duration-150',
-                                selectedStudentIds.includes(student.id)
-                                    ? 'border-primary-500 bg-primary-500'
-                                    : 'border-slate-300',
-                            ]"
-                        >
-                            <svg v-if="selectedStudentIds.includes(student.id)" class="size-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                            </svg>
-                        </div>
-                        <div>
-                            <p class="text-sm font-medium text-slate-800">{{ student.name }}</p>
-                            <p class="tabular-nums text-xs text-slate-400">
-                                NISN {{ student.nisn ?? '—' }}<span v-if="student.nis"> • NIS {{ student.nis }}</span>
-                            </p>
-                        </div>
-                    </label>
-                </div>
+                <BulkChecklist v-else v-model="selectedStudentIds" label="siswa" :options="availableSiswa.map(s => ({ id:s.id, label:s.name, detail:[s.nisn,s.nis].filter(Boolean).join(' / ') }))" />
                 <p v-if="assignSiswaForm.errors.student_ids" class="mt-2 text-xs text-red-500">{{ assignSiswaForm.errors.student_ids }}</p>
             </div>
 
@@ -1000,7 +787,7 @@ const peerClassroomOptions = computed(() =>
                     </label>
                     <FilterSelect
                         v-model="moveStudentsForm.target_classroom_id"
-                        :options="peerClassroomOptions"
+                        :options="peerClassroomOptions" placeholder="Pilih rombel tujuan"
                         block
                         :has-error="!!moveStudentsForm.errors.target_classroom_id"
                     />

@@ -1,8 +1,9 @@
 <script setup>
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import PublicHeroPhoto from '@/Components/PublicHeroPhoto.vue';
+import { useHeroRotation } from '@/utils/useHeroRotation';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
-import PublicHeader from '@/Components/PublicHeader.vue';
 import JsonLd from '@/Components/JsonLd.vue';
 
 defineOptions({ layout: PublicLayout });
@@ -17,48 +18,39 @@ const props = defineProps({
     heroPhotos:       { type: Array,   default: () => [] },
 });
 
-const heroPhotosList = computed(() => props.heroPhotos ?? []);
-const heroBgIndex    = ref(0);
-const heroBgUrl      = computed(() => heroPhotosList.value[heroBgIndex.value] ?? null);
-
-let heroBgTimer = null;
-onMounted(() => {
-    if (heroPhotosList.value.length > 1) {
-        heroBgTimer = setInterval(() => {
-            heroBgIndex.value = (heroBgIndex.value + 1) % heroPhotosList.value.length;
-        }, 5000);
-    }
-});
-onUnmounted(() => clearInterval(heroBgTimer));
-
+const { photo: heroPhoto } = useHeroRotation(computed(() => props.heroPhotos));
 const search = ref('');
+const searchField = ref(null);
+const failedImages = ref(new Set());
 
-const goToDetail = (ekskul) => {
-    router.visit(route('ekskul.show', ekskul.id));
-};
+function clearSearch() {
+    search.value = '';
+    searchField.value?.focus();
+}
 
 const filtered = computed(() => {
     if (!search.value.trim()) return props.extracurriculars;
-    const q = search.value.toLowerCase();
+    const q = search.value.trim().toLowerCase();
     return props.extracurriculars.filter(e =>
         e.name.toLowerCase().includes(q) || e.description?.toLowerCase().includes(q)
     );
 });
 
 const featured = computed(() => filtered.value[0] ?? null);
-const rest     = computed(() => filtered.value.slice(1));
 
-const colors = [
-    { bg: 'bg-primary-100',  text: 'text-primary-700',  ring: 'ring-primary-200' },
-    { bg: 'bg-amber-100',  text: 'text-amber-700',  ring: 'ring-amber-200' },
-    { bg: 'bg-sky-100',    text: 'text-sky-700',    ring: 'ring-sky-200' },
-    { bg: 'bg-violet-100', text: 'text-violet-700', ring: 'ring-violet-200' },
-    { bg: 'bg-rose-100',   text: 'text-rose-700',   ring: 'ring-rose-200' },
-    { bg: 'bg-teal-100',   text: 'text-teal-700',   ring: 'ring-teal-200' },
-    { bg: 'bg-orange-100', text: 'text-orange-700', ring: 'ring-orange-200' },
-    { bg: 'bg-indigo-100', text: 'text-indigo-700', ring: 'ring-indigo-200' },
+// The icon describes the activity when the school has not uploaded a photo.
+const illustrations = [
+    [/tahfi|qur.an|literasi/i, 'bg-amber-50', 'M3 4q5-1 9 2 4-3 9-2v13q-5-1-9 2-4-3-9-2z M12 6v13'],
+    [/kaligraf|lukis/i, 'bg-sky-50', 'm4 20 5-1L20 8l-4-4L5 15z M13 7l4 4 M3 22h17'],
+    [/futsal|sepak bola/i, 'bg-indigo-50', 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z M12 7l5 4-2 5H9l-2-5z M12 7V2 M17 11l5-1 M15 16l3 4 M9 16l-3 4 M7 11l-5-1'],
+    [/musik|drum/i, 'bg-rose-50', 'M4 9q8 4 16 0v9q-8 5-16 0z M4 8l14-6 M19 8 6 2 M8 12v6 M16 12v6'],
+    [/tari|silat|olahraga/i, 'bg-teal-50', 'M15 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z M4 8l6 3 4-3 6-2 M11 11l-2 5 6 1 3 5 M9 16l-5 5'],
+    [/palang merah|pmr|kesehatan/i, 'bg-violet-50', 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'],
 ];
-const color = (i) => colors[i % colors.length];
+const generic = [null, 'bg-emerald-50', 'M4 22V3m0 1c6-4 10 4 16 0v10c-6 4-10-4-16 0'];
+function illustration(name) {
+    return illustrations.find(([pattern]) => pattern.test(name)) ?? generic;
+}
 
 const baseUrl = usePage().props.ziggy?.url ?? '';
 const jsonLd = computed(() => [
@@ -66,7 +58,7 @@ const jsonLd = computed(() => [
         '@context':  'https://schema.org',
         '@type':     'CollectionPage',
         '@id':       `${baseUrl}/ekskul#webpage`,
-        'name':      `Ekstrakulikuler — ${props.school?.name ?? ''}`,
+        'name':      `Ekstrakurikuler — ${props.school?.name ?? ''}`,
         'description': `Daftar kegiatan ekstrakurikuler ${props.school?.name ?? ''}.`,
         'url':       `${baseUrl}/ekskul`,
         'isPartOf':  { '@id': `${baseUrl}/#website` },
@@ -75,7 +67,7 @@ const jsonLd = computed(() => [
             '@type': 'BreadcrumbList',
             'itemListElement': [
                 { '@type': 'ListItem', 'position': 1, 'name': 'Beranda',          'item': baseUrl },
-                { '@type': 'ListItem', 'position': 2, 'name': 'Ekstrakulikuler',  'item': `${baseUrl}/ekskul` },
+                { '@type': 'ListItem', 'position': 2, 'name': 'Ekstrakurikuler',  'item': `${baseUrl}/ekskul` },
             ],
         },
     },
@@ -94,132 +86,66 @@ const jsonLd = computed(() => [
 </script>
 
 <template>
-    <Head :title="`Ekstrakulikuler — ${school?.name ?? 'Sekolah'}`">
+    <Head :title="`Ekstrakurikuler — ${school?.name ?? 'Sekolah'}`">
         <meta head-key="description" name="description" :content="`Kegiatan ekstrakurikuler ${school?.name ?? 'sekolah kami'}. Berbagai program pengembangan bakat dan minat siswa.`">
-        <meta head-key="og:title" property="og:title" :content="`Ekstrakulikuler — ${school?.name ?? ''}`">
+        <meta head-key="og:title" property="og:title" :content="`Ekstrakurikuler — ${school?.name ?? ''}`">
         <meta head-key="og:description" property="og:description" :content="`Daftar kegiatan ekstrakurikuler dan pengembangan diri siswa ${school?.name ?? ''}.`">
         <meta head-key="og:type" property="og:type" content="website">
         <meta v-if="school?.logo" head-key="og:image" property="og:image" :content="school.logo">
         <meta v-if="school?.logo" head-key="twitter:image" name="twitter:image" :content="school.logo">
-        <meta head-key="twitter:title" name="twitter:title" :content="`Ekstrakulikuler — ${school?.name ?? ''}`">
+        <meta head-key="twitter:title" name="twitter:title" :content="`Ekstrakurikuler — ${school?.name ?? ''}`">
         <meta head-key="twitter:description" name="twitter:description" :content="`Kegiatan ekstrakurikuler ${school?.name ?? ''} untuk pengembangan bakat dan minat siswa.`">
     </Head>
     <JsonLd :data="jsonLd" />
 
-    <div class="min-h-screen overflow-x-hidden bg-white font-sans antialiased" style="font-family:'Plus Jakarta Sans',sans-serif">
+    <div class="min-h-screen bg-white font-sans antialiased" style="font-family:'Plus Jakarta Sans',sans-serif">
 
-        <PublicHeader :school="school" :can-login="canLogin" :is-logged-in="isLoggedIn"
-            :dashboard-route="dashboardRoute" active-page="ekskul" :ppdb-active="ppdbActive"/>
 
-        <!-- ── Hero ────────────────────────────────────────────────────── -->
-        <div
-            class="relative overflow-hidden py-20 transition-all duration-1000"
-            :class="heroBgUrl ? '' : 'bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700'"
-            :style="heroBgUrl ? `background-image:url('${heroBgUrl}');background-size:cover;background-position:center` : ''"
-        >
-            <div v-if="heroBgUrl" class="absolute inset-0 bg-black/55"/>
-            <div v-if="!heroBgUrl" class="absolute -right-24 -top-24 size-80 rounded-full bg-white/5"/>
-            <div v-if="!heroBgUrl" class="absolute -bottom-16 -left-16 size-64 rounded-full bg-white/5"/>
-            <div class="relative mx-auto max-w-6xl px-6">
-                <div v-reveal class="text-center">
-                    <span class="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-amber-300">
-                        <span class="size-1.5 animate-pulse rounded-full bg-amber-400"/>
-                        Kegiatan Siswa
-                    </span>
-                    <h1 class="mt-4 text-4xl font-extrabold text-white lg:text-5xl">Ekstrakulikuler</h1>
-                    <p class="mt-3 text-base text-primary-200">
-                        {{ extracurriculars.length }} kegiatan tersedia untuk mengembangkan potensi siswa
-                    </p>
+        <main>
+            <header class="relative isolate overflow-hidden bg-emerald-950 text-white">
+                <template v-if="heroPhoto">
+                    <PublicHeroPhoto slideshow :src="heroPhoto" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover md:w-3/5 md:[mask-image:linear-gradient(to_right,transparent,black_30%)]" />
+                    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-emerald-950 via-emerald-950/95 to-emerald-950/50"></div>
+                </template>
+                <div v-reveal class="mx-auto max-w-6xl px-5 py-6 sm:px-8">
+                    <p class="inline-flex rounded-full border border-amber-400/50 px-3 py-1 text-xs font-bold text-amber-300">Kegiatan Siswa</p>
+                    <h1 class="mt-2 text-3xl font-extrabold tracking-tight md:text-5xl">Ekstrakurikuler</h1>
+                    <p class="mt-1 text-sm sm:text-base">{{ extracurriculars.length }} kegiatan tersedia untuk mengembangkan potensi siswa</p>
+                    <label class="relative mt-4 block max-w-xl">
+                        <span class="sr-only">Cari ekstrakurikuler</span>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="pointer-events-none absolute left-4 top-3 size-5 text-emerald-900"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+                        <input ref="searchField" v-model="search" type="search" placeholder="Cari ekstrakurikuler..." class="h-11 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-sm text-slate-900 placeholder:text-slate-600 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300"/>
+                    </label>
                 </div>
+            </header>
 
-                <!-- Search -->
-                <div v-reveal="{ delay: 150 }" class="mx-auto mt-8 max-w-md">
-                    <div class="relative">
-                        <!-- <svg class="pointer-events-none absolute left-4 top-1/2 size-4.5 -translate-y-1/2 text-white/40" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
-                        </svg> -->
-                        <input v-model="search" type="search" placeholder="Cari ekstrakulikuler..."
-                            class="w-full rounded-2xl border border-white/20 bg-white/10 py-3.5 pl-11 pr-4 text-sm text-white placeholder-white/40 outline-none backdrop-blur-sm focus:border-white/40 focus:bg-white/15 transition-colors"/>
-                    </div>
+            <section aria-label="Daftar ekstrakurikuler" class="mx-auto max-w-7xl px-5 py-6 sm:px-8">
+                <p role="status" class="sr-only">{{ filtered.length }} kegiatan ditemukan</p>
+                <div v-if="!featured" class="rounded-xl border border-dashed border-slate-300 py-10 text-center">
+                    <p class="font-semibold text-slate-700">{{ search.trim() ? 'Kegiatan tidak ditemukan.' : 'Belum ada ekstrakurikuler.' }}</p>
+                    <button v-if="search.trim()" class="min-h-11 px-3 text-sm font-bold text-emerald-800 hover:underline" @click="clearSearch">Hapus pencarian</button>
                 </div>
-            </div>
-        </div>
-
-        <!-- ── Content ──────────────────────────────────────────────────── -->
-        <div class="mx-auto max-w-6xl px-6 py-14">
-
-            <!-- Empty -->
-            <div v-if="!filtered.length" class="rounded-2xl border-2 border-dashed border-slate-200 py-24 text-center">
-                <svg class="mx-auto mb-3 size-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>
-                </svg>
-                <p class="font-semibold text-slate-500">{{ search ? 'Tidak ditemukan' : 'Belum ada ekskul' }}</p>
-                <button v-if="search" @click="search = ''" class="mt-2 text-sm font-semibold text-primary-600 hover:underline">Hapus pencarian</button>
-            </div>
-
-            <template v-else>
-                <!-- Featured card -->
-                <div v-if="featured" v-reveal
-                    class="group mb-10 cursor-pointer overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-slate-200 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 lg:flex"
-                    @click="goToDetail(featured)">
-                    <!-- Image -->
-                    <div class="relative h-60 overflow-hidden lg:h-auto lg:w-1/2 xl:w-2/5">
-                        <img v-if="featured.image" :src="featured.image" :alt="featured.name"
-                            class="size-full object-cover transition-transform duration-500 group-hover:scale-105"/>
-                        <div v-else :class="[color(0).bg, color(0).text]"
-                            class="flex size-full min-h-60 items-center justify-center text-8xl font-black opacity-20 select-none">
-                            {{ featured.name[0] }}
+                <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <Link v-reveal="{ delay: (index % 4) * 60, amount: 16 }" v-for="(activity, index) in filtered" :key="activity.id" :href="route('ekskul.show', activity.id)"
+                        :aria-label="'Lihat detail ' + activity.name"
+                        class="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-colors duration-200 hover:border-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                        :class="index === 0 ? 'col-span-full mb-1 shadow-sm sm:grid sm:grid-cols-[35%_1fr] lg:mx-4' : ''">
+                        <div class="relative flex items-center text-emerald-800" :class="[illustration(activity.name)[1], index === 0 ? 'h-32 justify-center sm:h-full sm:min-h-52 lg:min-h-56' : 'h-[4.5rem] px-5']">
+                            <img v-if="activity.image && !failedImages.has(activity.image)" :src="activity.image" alt=""
+                                :loading="index === 0 ? 'eager' : 'lazy'" class="absolute inset-0 size-full" :class="index === 0 ? 'bg-emerald-50/50 object-contain' : 'object-cover'" @error="failedImages.add(activity.image)"/>
+                            <svg v-else aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" :class="index === 0 ? 'size-12' : 'size-9'"><path :d="illustration(activity.name)[2]"/></svg>
                         </div>
-                        <div class="absolute inset-0 bg-gradient-to-r from-transparent to-black/20 lg:bg-gradient-to-l"/>
-                    </div>
-                    <!-- Info -->
-                    <div class="flex flex-col justify-center p-8 lg:flex-1">
-                        <span class="mb-3 inline-flex w-fit items-center rounded-full bg-primary-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-primary-700">
-                            Unggulan
-                        </span>
-                        <h2 class="text-2xl font-extrabold text-slate-900 lg:text-3xl">{{ featured.name }}</h2>
-                        <p v-if="featured.description" class="mt-3 leading-relaxed text-slate-500">{{ featured.description }}</p>
-                        <div class="mt-6 flex items-center gap-2 text-sm font-semibold text-primary-700">
-                            Lihat Detail
-                            <svg class="size-4 transition-transform duration-200 group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
-                            </svg>
+                        <div class="flex min-w-0 flex-1 flex-col items-start break-words" :class="index === 0 ? 'justify-center p-5 sm:px-8' : 'px-5 py-3'">
+                            <span v-if="index === 0" class="mb-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold uppercase text-emerald-800">Unggulan</span>
+                            <h2 class="w-full font-extrabold leading-tight text-slate-900" :class="index === 0 ? 'text-2xl md:text-3xl' : 'text-lg'">{{ activity.name }}</h2>
+                            <p v-if="activity.description" class="mt-1 line-clamp-3 text-slate-700" :class="index === 0 ? 'text-base leading-relaxed' : 'text-sm leading-5'">{{ activity.description }}</p>
+                            <span class="inline-flex items-center gap-2 pt-3 text-sm font-bold text-emerald-800 group-hover:underline" :class="index === 0 ? '' : 'mt-auto'">Lihat Detail <span aria-hidden="true" class="motion-safe:transition-transform motion-safe:group-hover:translate-x-1">&rarr;</span></span>
                         </div>
-                    </div>
+                    </Link>
                 </div>
+            </section>
+        </main>
 
-                <!-- Grid -->
-                <div v-if="rest.length" class="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-                    <div v-for="(ekskul, i) in rest" :key="ekskul.id"
-                        v-reveal="{ delay: (i % 4) * 80 }"
-                        class="group cursor-pointer overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl"
-                        @click="goToDetail(ekskul)">
-                        <!-- Image / Placeholder -->
-                        <div class="relative aspect-[4/3] overflow-hidden">
-                            <img v-if="ekskul.image" :src="ekskul.image" :alt="ekskul.name"
-                                class="size-full object-cover transition-transform duration-500 group-hover:scale-110"/>
-                            <div v-else :class="[color(i+1).bg]"
-                                class="flex size-full items-center justify-center text-5xl font-black opacity-20 select-none transition-opacity duration-300 group-hover:opacity-30">
-                                {{ ekskul.name[0] }}
-                            </div>
-                            <!-- Hover overlay -->
-                            <div class="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 p-4">
-                                <span class="text-sm font-bold text-white">Lihat Detail →</span>
-                            </div>
-                        </div>
-                        <div class="p-4">
-                            <h3 class="font-bold text-slate-800">{{ ekskul.name }}</h3>
-                            <p v-if="ekskul.description" class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-400">{{ ekskul.description }}</p>
-                        </div>
-                    </div>
-                </div>
-            </template>
-        </div>
-
-        <!-- Footer -->
-        <footer class="border-t border-slate-100 bg-slate-50 py-6">
-            <p class="text-center text-xs text-slate-400">&copy; {{ new Date().getFullYear() }} {{ school?.name }}</p>
-        </footer>
 
     </div>
 </template>

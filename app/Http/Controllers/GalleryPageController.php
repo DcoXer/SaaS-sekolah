@@ -33,6 +33,7 @@ class GalleryPageController extends Controller
             'file_url'  => $g->file_path ? Storage::disk('public')->url($g->file_path) : null,
             'video_url' => $g->video_url,
             'caption'   => $g->caption,
+            'date'      => $g->created_at?->locale('id')->isoFormat('D MMMM YYYY'),
         ]);
 
         $ppdb = PpdbSetting::latest()->first();

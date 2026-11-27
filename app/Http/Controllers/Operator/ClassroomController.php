@@ -10,7 +10,6 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Services\AcademicYearService;
 use App\Services\ClassroomService;
-use App\Services\SubjectService;
 use App\Services\TeacherService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,7 +21,6 @@ class ClassroomController extends Controller
         private ClassroomService $service,
         private AcademicYearService $academicYearService,
         private TeacherService $teacherService,
-        private SubjectService $subjectService,
     ) {}
 
     public function index(): Response
@@ -44,7 +42,6 @@ class ClassroomController extends Controller
     {
         $classroom   = $this->service->getById($classroom);
         $activeYear  = $this->academicYearService->getActive();
-        $allSubjects = $this->subjectService->getAll();
 
         $peerClassrooms = collect();
         if ($activeYear && (int) $activeYear->id === (int) $classroom->academic_year_id) {
@@ -59,13 +56,13 @@ class ClassroomController extends Controller
         return Inertia::render('Operator/Classroom/Show', [
             'classroom'      => $classroom,
             'teachers'       => $this->teacherService->getAll(),
-            'allSubjects'    => $allSubjects,
             'peerClassrooms' => $peerClassrooms,
         ]);
     }
 
     public function update(UpdateClassroomRequest $request, Classroom $classroom)
     {
+        abort_unless($classroom->academicYear?->isActive(), 422, 'Rombel arsip hanya dapat dilihat.');
         $this->service->update($classroom, $request->validated());
 
         return redirect()->back()->with('success', 'Data kelas berhasil diupdate.');
@@ -73,6 +70,7 @@ class ClassroomController extends Controller
 
     public function destroy(Classroom $classroom)
     {
+        abort_unless($classroom->academicYear?->isActive(), 422, 'Rombel arsip hanya dapat dilihat.');
         $this->service->delete($classroom);
 
         return redirect()->back()->with('success', 'Kelas berhasil dihapus.');
@@ -84,7 +82,7 @@ class ClassroomController extends Controller
     {
         $activeYear = $this->academicYearService->getActive();
 
-        abort_if(!$activeYear, 404);
+        abort_if(!$activeYear || $activeYear->id != $classroom->academic_year_id, 404);
 
         return response()->json(
             $this->service->getAvailableStudents($classroom, $activeYear)
@@ -100,7 +98,7 @@ class ClassroomController extends Controller
 
         $activeYear = $this->academicYearService->getActive();
 
-        abort_if(!$activeYear, 404);
+        abort_if(!$activeYear || $activeYear->id != $classroom->academic_year_id, 404);
 
         $this->service->assignStudents($classroom, $activeYear, $request->student_ids);
 
@@ -116,7 +114,7 @@ class ClassroomController extends Controller
         ]);
 
         $activeYear = $this->academicYearService->getActive();
-        abort_if(!$activeYear, 404);
+        abort_if(!$activeYear || $activeYear->id != $classroom->academic_year_id, 404);
         abort_if((int) $activeYear->id !== (int) $classroom->academic_year_id, 422, 'Kelas ini bukan dari tahun ajaran aktif.');
 
         $target = Classroom::findOrFail($request->target_classroom_id);
@@ -137,7 +135,7 @@ class ClassroomController extends Controller
         ]);
 
         $activeYear = $this->academicYearService->getActive();
-        abort_if(!$activeYear, 404);
+        abort_if(!$activeYear || $activeYear->id != $classroom->academic_year_id, 404);
         abort_if((int) $activeYear->id !== (int) $classroom->academic_year_id, 422, 'Kelas ini bukan dari tahun ajaran aktif.');
 
         $removed = $this->service->removeStudents($classroom, $activeYear, $request->student_ids);
@@ -147,33 +145,6 @@ class ClassroomController extends Controller
 
     // ── Subject Management ────────────────────────────────────────────────────
 
-    public function addSubject(Request $request, Classroom $classroom)
-    {
-        $request->validate([
-            'subject_id' => ['required', 'exists:subjects,id'],
-        ]);
-
-        $activeYear = $this->academicYearService->getActive();
-        abort_if(!$activeYear, 404, 'Tidak ada tahun ajaran aktif.');
-        abort_if((int) $activeYear->id !== (int) $classroom->academic_year_id, 422, 'Kelas ini bukan dari tahun ajaran aktif.');
-
-        $subject = Subject::findOrFail($request->subject_id);
-        $this->service->addSubjectToClassroom($classroom, $subject, $activeYear);
-
-        return redirect()->back()->with('success', 'Mata pelajaran berhasil ditambahkan ke kelas.');
-    }
-
-    public function removeSubject(Classroom $classroom, Subject $subject)
-    {
-        $activeYear = $this->academicYearService->getActive();
-        abort_if(!$activeYear, 404, 'Tidak ada tahun ajaran aktif.');
-        abort_if((int) $activeYear->id !== (int) $classroom->academic_year_id, 422, 'Kelas ini bukan dari tahun ajaran aktif.');
-
-        $this->service->removeSubjectFromClassroom($classroom, $subject, $activeYear);
-
-        return redirect()->back()->with('success', 'Mata pelajaran dihapus dari kelas.');
-    }
-
     public function assignSubjectTeacher(Request $request, Classroom $classroom, Subject $subject)
     {
         $request->validate([
@@ -181,7 +152,7 @@ class ClassroomController extends Controller
         ]);
 
         $activeYear = $this->academicYearService->getActive();
-        abort_if(!$activeYear, 404, 'Tidak ada tahun ajaran aktif.');
+        abort_if(!$activeYear || $activeYear->id != $classroom->academic_year_id, 404, 'Tidak ada tahun ajaran aktif.');
 
         $teacher = Teacher::findOrFail($request->teacher_id);
         $this->service->assignSubjectTeacher($classroom, $subject, $teacher, $activeYear);
@@ -198,7 +169,7 @@ class ClassroomController extends Controller
         ]);
 
         $activeYear = $this->academicYearService->getActive();
-        abort_if(!$activeYear, 404, 'Tidak ada tahun ajaran aktif.');
+        abort_if(!$activeYear || $activeYear->id != $classroom->academic_year_id, 404, 'Tidak ada tahun ajaran aktif.');
 
         $teacher = Teacher::findOrFail($request->teacher_id);
 
@@ -214,7 +185,7 @@ class ClassroomController extends Controller
         ]);
 
         $activeYear = $this->academicYearService->getActive();
-        abort_if(!$activeYear, 404, 'Tidak ada tahun ajaran aktif.');
+        abort_if(!$activeYear || $activeYear->id != $classroom->academic_year_id, 404, 'Tidak ada tahun ajaran aktif.');
 
         $teacher = Teacher::findOrFail($request->teacher_id);
 
@@ -226,7 +197,7 @@ class ClassroomController extends Controller
     public function availableTeachers(Classroom $classroom): \Illuminate\Http\JsonResponse
     {
         $activeYear = $this->academicYearService->getActive();
-        abort_if(!$activeYear, 404);
+        abort_if(!$activeYear || $activeYear->id != $classroom->academic_year_id, 404);
 
         if ($classroom->grade <= 3) {
             return response()->json([

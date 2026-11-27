@@ -31,6 +31,8 @@ const navConfig = {
         { type: 'item',    label: 'Mata Pelajaran',       href: '/operator/subjects',              icon: 'book-open' },
         { type: 'item',    label: 'Siswa',                href: '/operator/students',              icon: 'users' },
         { type: 'section', label: 'Akademik' },
+        { type: 'item', label: 'Kurikulum per Tingkat', href: '/operator/curriculum', icon: 'book-open' },
+        { type: 'item', label: 'Penugasan Guru', href: '/operator/teacher-subjects', icon: 'users' },
         { type: 'item',    label: 'Konfigurasi Predikat', href: '/operator/predicate-configs',     icon: 'star' },
         { type: 'item',    label: 'Komponen Nilai',       href: '/operator/assessment-components', icon: 'clipboard' },
         { type: 'section', label: 'Kepegawaian' },

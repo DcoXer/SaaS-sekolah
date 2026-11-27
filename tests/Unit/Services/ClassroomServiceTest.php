@@ -136,6 +136,25 @@ class ClassroomServiceTest extends TestCase
         $this->assertEquals('NIS001', $available->first()->nis);
     }
 
+    public function test_grade_six_assignment_recovers_a_cross_year_room_reference(): void
+    {
+        $oldYear = AcademicYear::create(['name' => '2023/2024', 'start_date' => '2023-07-01', 'end_date' => '2024-06-30', 'status' => 'closed']);
+        $oldFive = $oldYear->classrooms()->create(['name' => '5A', 'grade' => 5]);
+        $oldSix = $oldYear->classrooms()->create(['name' => '6A', 'grade' => 6]);
+        $newSix = $this->academicYear->classrooms()->create(['name' => '6A', 'grade' => 6]);
+        $student = Student::create(['name' => 'Siswa naik', 'gender' => 'P', 'grade' => 6, 'status' => 'active']);
+        Student::create(['name' => 'Siswa lulus', 'gender' => 'P', 'grade' => 6, 'status' => 'alumni']);
+        $oldFive->students()->attach($student, ['academic_year_id' => $oldYear->id]);
+        $oldSix->students()->attach($student, ['academic_year_id' => $this->academicYear->id]);
+
+        $this->assertSame([$oldFive->id], $student->classrooms()->get()->modelKeys());
+        $this->assertSame([$student->id], $this->service->getAvailableStudents($newSix, $this->academicYear)->modelKeys());
+        $this->service->assignStudents($newSix, $this->academicYear, [$student->id]);
+        $this->assertTrue($this->service->getAvailableStudents($newSix, $this->academicYear)->isEmpty());
+        $this->assertEqualsCanonicalizing([$oldFive->id, $newSix->id], $student->classrooms()->get()->modelKeys());
+        $this->assertDatabaseCount('student_classrooms', 2);
+    }
+
     public function test_get_available_students_excludes_already_assigned(): void
     {
         $classroom = $this->service->create([
@@ -186,6 +205,7 @@ class ClassroomServiceTest extends TestCase
             'gender'  => 'L',
         ]);
 
+        app(\App\Services\CurriculumService::class)->save($this->academicYear->id, $classroom->grade, [$subject->id], []);
         $this->service->assignGuruKelas($classroom, $teacher, $this->academicYear);
 
         $this->assertEquals($teacher->id, $classroom->fresh()->homeroom_teacher_id);
@@ -315,8 +335,10 @@ class ClassroomServiceTest extends TestCase
             'gender'  => 'L',
         ]);
 
-        $this->service->assignGuruBidang($classroom4, $teacher, $subject4->id, $this->academicYear);
-        $this->service->assignGuruBidang($classroom5, $teacher, $subject5->id, $this->academicYear);
+        app(\App\Services\CurriculumService::class)->save($this->academicYear->id, $classroom4->grade, [$subject4->id], []);
+        $this->service->assignSubjectTeacher($classroom4, $subject4, $teacher, $this->academicYear);
+        app(\App\Services\CurriculumService::class)->save($this->academicYear->id, $classroom5->grade, [$subject5->id], []);
+        $this->service->assignSubjectTeacher($classroom5, $subject5, $teacher, $this->academicYear);
 
         $this->assertDatabaseHas('teacher_subjects', [
             'teacher_id'   => $teacher->id,
@@ -352,7 +374,7 @@ class ClassroomServiceTest extends TestCase
             'status'     => 'pending',
         ]);
 
-        $this->service->create([
+        Classroom::create([
             'academic_year_id' => $otherYear->id,
             'name'             => 'Kelas 1A',
             'grade'            => 1,

@@ -4,7 +4,7 @@ import Modal from '@/Components/Modal.vue';
 import BackButton from '@/Components/BackButton.vue';
 import FilterSelect from '@/Components/FilterSelect.vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
-import { ref, inject } from 'vue';
+import { ref, inject, computed } from 'vue';
 
 const addToast = inject('addToast', () => {});
 
@@ -14,6 +14,9 @@ const props = defineProps({
     classrooms:    { type: Array,  required: true },
 });
 
+const activeYear = computed(() => props.academicYears.find(year => year.status === 'active'));
+const currentRoom = computed(() => props.student.classrooms?.find(room => room.academic_year_id == activeYear.value?.id && room.pivot?.academic_year_id == activeYear.value?.id));
+
 // ── Edit form ─────────────────────────────────────────────────────────────────
 const editForm = useForm({
     nisn:          props.student.nisn,
@@ -22,6 +25,7 @@ const editForm = useForm({
     name:          props.student.name,
     gender:        props.student.gender,
     grade:         props.student.grade,
+    original_grade: props.student.grade,
     birth_place:   props.student.birth_place   ?? '',
     birth_date:    props.student.birth_date    ?? '',
     address:       props.student.address       ?? '',
@@ -35,7 +39,10 @@ const editForm = useForm({
 
 const submitEdit = () => {
     editForm.put(route('operator.students.update', props.student.id), {
-        onSuccess: () => addToast?.('Data siswa berhasil diperbarui.', 'success'),
+        onSuccess: () => {
+            editForm.original_grade = props.student.grade;
+            addToast?.('Data siswa berhasil diperbarui.', 'success');
+        },
     });
 };
 
@@ -268,7 +275,8 @@ const formatDate = (d) => d
                     <!-- Riwayat Kelas -->
                     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                         <div class="border-b border-slate-100 px-4 py-3">
-                            <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-400">Riwayat Kelas</h3>
+                            <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-400">Riwayat rombel per tahun ajaran</h3>
+                            <p v-if="activeYear && student.status === 'active'" class="mt-2 text-sm">Tahun {{ activeYear.name }} &middot; Tingkat {{ student.grade }} &middot; {{ currentRoom?.name ?? 'Belum ditempatkan di rombel' }}</p>
                         </div>
                         <div v-if="student.classrooms?.length > 0">
                             <ul class="divide-y divide-slate-100">
@@ -370,9 +378,11 @@ const formatDate = (d) => d
                                     <FilterSelect
                                         v-model="editForm.grade"
                                         :options="gradeOptions"
+                                        :disabled="!!currentRoom"
                                         :has-error="!!editForm.errors.grade"
                                         block
                                     />
+                                    <p v-if="currentRoom" class="mt-1.5 text-xs text-slate-500">Untuk mengoreksi tingkat, keluarkan siswa dari rombel aktif terlebih dahulu.</p>
                                     <p v-if="editForm.errors.grade" class="mt-1.5 text-xs text-red-500">{{ editForm.errors.grade }}</p>
                                 </div>
                                 <div>

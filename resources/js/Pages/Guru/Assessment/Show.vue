@@ -2,9 +2,9 @@
 import AppLayout from '@/Layouts/AppLayout.vue';
 import BackButton from '@/Components/BackButton.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, inject } from 'vue';
+import { computed } from 'vue';
 
-const addToast = inject('addToast', () => {});
+
 
 const props = defineProps({
     classroom:           { type: Object, required: true },
@@ -27,7 +27,7 @@ const form = useForm({
 const submit = () => {
     form.post(route('guru.assessments.bulk-store', props.assessmentComponent.id), {
         preserveScroll: true,
-        onSuccess: () => addToast('Nilai berhasil disimpan.', 'success'),
+
     });
 };
 
@@ -152,6 +152,9 @@ const predicateColor = {
 
             <!-- ── Score input form ───────────────────────────────────────────── -->
             <form v-else @submit.prevent="submit">
+                <p v-if="Object.keys(form.errors).length" role="alert" class="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    {{ Object.entries(form.errors).map(([field, message]) => (classroom.students[field.split('.')[1]]?.name ?? 'Nilai') + ': ' + message).join('. ') }}
+                </p>
 
                 <!-- Mobile: card per student -->
                 <div class="space-y-3 sm:hidden">

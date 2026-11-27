@@ -75,6 +75,13 @@ class HandleInertiaRequests extends Middleware
                     'logo_url' => $school?->logo ? Storage::disk('public')->url($school->logo) : null,
                 ];
             },
+            ...($request->routeIs('welcome', 'tentang', 'galeri', 'berita.*', 'ekskul', 'ekskul.show', 'ppdb.*') ? [
+                'footerDetails' => function () {
+                    $school = \App\Models\SchoolSetting::current();
+                    return $school ? $school->only(['address', 'description', 'latitude', 'longitude'])
+                        + ['website' => $school->publicWebsite()] : null;
+                },
+            ] : []),
             'primaryColor' => function () {
                 return \App\Models\SchoolSetting::current()?->primary_color ?? '#10b981';
             },

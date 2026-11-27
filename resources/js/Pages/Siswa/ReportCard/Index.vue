@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3';
 
 const props = defineProps({
     reportCards: { type: Object, required: true }, // { 1: reportCard, 2: reportCard }
+    archive: { type: Array, default: () => [] },
     activeYear:  { type: Object, default: null },
 });
 
@@ -143,12 +144,23 @@ const hasSemester = (s) => !!props.reportCards[s];
 
                         <!-- Not available -->
                         <div v-else class="mt-5">
-                            <p class="text-center text-xs text-slate-400">Raport belum dipublish oleh guru</p>
+                            <p class="text-center text-xs text-slate-400">Rapor belum disetujui Kepala Madrasah</p>
                         </div>
                     </div>
                 </div>
             </div>
 
+            <section v-if="archive.length" class="rounded-2xl border border-slate-200 bg-white p-5">
+                <h2 class="mb-3 font-semibold text-slate-800">Rapor tahun sebelumnya</h2>
+                <ul class="divide-y divide-slate-100">
+                    <li v-for="card in archive" :key="card.id">
+                        <Link :href="route('siswa.report-cards.show', { semester: card.semester, year: card.academic_year_id })"
+                            class="block py-3 text-sm font-semibold text-primary-700 hover:underline">
+                            {{ card.academic_year.name }} - Semester {{ card.semester }}
+                        </Link>
+                    </li>
+                </ul>
+            </section>
         </div>
     </AppLayout>
 </template>

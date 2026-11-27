@@ -65,8 +65,13 @@ class AssessmentController extends Controller
 
         abort_if(!$teacher, 403);
 
+        abort_unless($assessmentComponent->classroom_id == $classroom->id
+            && $assessmentComponent->academic_year_id == $classroom->academic_year_id
+            && $classroom->academicYear?->isActive(), 404);
+
         $assigned = TeacherSubject::where('teacher_id', $teacher->id)
                                   ->where('classroom_id', $classroom->id)
+                                  ->where('academic_year_id', $assessmentComponent->academic_year_id)
                                   ->where('subject_id', $assessmentComponent->subject_id)
                                   ->exists();
 
@@ -98,6 +103,7 @@ class AssessmentController extends Controller
 
         $assigned = TeacherSubject::where('teacher_id', $teacher->id)
                                   ->where('classroom_id', $classroom->id)
+                                  ->where('academic_year_id', $assessmentComponent->academic_year_id)
                                   ->where('subject_id', $assessmentComponent->subject_id)
                                   ->exists();
 

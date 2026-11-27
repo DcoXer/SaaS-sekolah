@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Classroom;
 use App\Models\ReportCard;
 use App\Services\AcademicYearService;
-use App\Services\ClassroomService;
 use App\Services\NotificationService;
 use App\Services\ReportCardService;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,6 @@ class ReportCardController extends Controller
     public function __construct(
         private ReportCardService $service,
         private AcademicYearService $academicYearService,
-        private ClassroomService $classroomService,
         private NotificationService $notif,
     ) {}
 
@@ -41,7 +39,9 @@ class ReportCardController extends Controller
         }
 
         return Inertia::render('Kamad/ReportCard/Index', [
-            'classrooms'      => $this->classroomService->getAll(),
+            'classrooms' => $activeYear ? Classroom::where('academic_year_id', $activeYear->id)
+                ->withCount(['students' => fn ($q) => $q->where('student_classrooms.academic_year_id', $activeYear->id)])
+                ->orderBy('grade')->orderBy('name')->get() : collect(),
             'activeYear'      => $activeYear,
             'reportCardStats' => $stats,
             'cards' => ReportCard::with('student:id,name')->where('academic_year_id', $activeYear?->id)
@@ -74,6 +74,24 @@ class ReportCardController extends Controller
         }
 
         return redirect()->back()->with('success', 'Raport berhasil digenerate.');
+    }
+
+    public function generateSelected(\Illuminate\Http\Request $request)
+    {
+        $data = $request->validate(['year' => 'required|integer', 'semester' => 'required|integer|in:1,2',
+            'rooms' => 'required|array|min:1', 'rooms.*' => 'integer|distinct']);
+        DB::transaction(function () use ($data) {
+            $year = \App\Models\AcademicYear::where('status', 'active')->lockForUpdate()->find($data['year']);
+            $rooms = Classroom::where('academic_year_id', $year?->id)->whereIn('id', $data['rooms'])
+                ->whereHas('students', fn ($q) => $q->where('student_classrooms.academic_year_id', $year?->id))->get();
+            if (!$year || $rooms->count() !== count($data['rooms'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['rooms' => 'Pilih rombel tahun aktif yang sudah memiliki siswa.']);
+            }
+            foreach ($rooms as $room) {
+                $this->service->generateForClass($room, $year, $data['semester']);
+            }
+        });
+        return back()->with('success', 'Rapor untuk rombel pilihan sudah disiapkan.');
     }
 
     public function approve(ReportCard $reportCard)

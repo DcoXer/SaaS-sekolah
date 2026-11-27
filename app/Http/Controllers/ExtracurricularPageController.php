@@ -27,12 +27,20 @@ class ExtracurricularPageController extends Controller
             'logo'   => $setting->logo ? Storage::disk('public')->url($setting->logo) : null,
         ] : null;
 
-        $extracurriculars = Extracurricular::active()->ordered()->get()->map(fn ($e) => [
-            'id'          => $e->id,
-            'name'        => $e->name,
-            'description' => $e->description,
-            'image'       => $e->image ? Storage::disk('public')->url($e->image) : null,
-        ]);
+        $activities = Extracurricular::active()->ordered()
+            ->with(['photos' => fn ($query) => $query->limit(1)])
+            ->get();
+
+        $extracurriculars = $activities->map(function ($activity) {
+            $image = $activity->image ?: $activity->photos->first()?->path;
+
+            return [
+                'id' => $activity->id,
+                'name' => $activity->name,
+                'description' => $activity->description,
+                'image' => $image ? Storage::disk('public')->url($image) : null,
+            ];
+        });
 
         $ppdb = PpdbSetting::latest()->first();
 
@@ -43,7 +51,7 @@ class ExtracurricularPageController extends Controller
             'isLoggedIn'       => $user !== null,
             'dashboardRoute'   => $role ? $this->resolveDashboardRoute($role) : null,
             'ppdbActive'       => $ppdb?->isRegistrationOpen() ?? false,
-            'heroPhotos'       => SchoolHeroPhoto::forPage('ekskul')->map(fn ($p) => Storage::disk('public')->url($p->file_path))->values()->all(),
+            'heroPhotos'     => SchoolHeroPhoto::forPage('ekskul')->map(fn ($photo) => Storage::disk('public')->url($photo->file_path))->values()->all(),
         ]);
     }
 

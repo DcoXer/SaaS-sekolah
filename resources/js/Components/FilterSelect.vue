@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';
 
 const props = defineProps({
+    searchable: Boolean,
     name:        { type: String, default: undefined },
     placeholder: { type: String, default: '' },
     modelValue: { default: '' },
@@ -13,6 +14,16 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'change']);
 
 const open = ref(false);
+const query = ref('');
+const searchInput = ref(null);
+const filteredOptions = computed(() => props.options.filter(option => !props.searchable || String(option.label).toLowerCase().includes(query.value.trim().toLowerCase())));
+watch(open, async value => {
+    query.value = '';
+    if (value && props.searchable) {
+        await nextTick();
+        searchInput.value?.focus();
+    }
+});
 const el   = ref(null);
 const trigger = ref(null);
 const panel = ref(null);
@@ -23,7 +34,7 @@ const focusOption = async (event, direction) => {
     const buttons = Array.from(panel.value?.querySelectorAll('button') ?? []);
     if (!buttons.length) return;
     const index = buttons.indexOf(event.target);
-    const activeIndex = props.options.indexOf(selected.value);
+    const activeIndex = filteredOptions.value.indexOf(selected.value);
     const next = index < 0 ? (activeIndex >= 0 ? activeIndex : direction > 0 ? 0 : buttons.length - 1)
         : (index + direction + buttons.length) % buttons.length;
     buttons[next].focus();
@@ -91,10 +102,11 @@ onUnmounted(() => document.removeEventListener('mousedown', handleOutside));
                 :class="{ 'w-full': block }"
                 class="absolute left-0 top-full z-50 mt-1.5 min-w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg ring-1 ring-black/5"
             >
+                <input v-if="searchable" ref="searchInput" v-model="query" type="search" aria-label="Cari guru" placeholder="Cari guru?" class="w-full border-0 border-b border-slate-200 text-sm"/>
                 <div class="max-h-60 overflow-y-auto overscroll-contain py-1">
-                    <p v-if="!options.length" class="px-3 py-2 text-sm text-slate-500">Pilihan belum tersedia.</p>
+                    <p v-if="!filteredOptions.length" class="px-3 py-2 text-sm text-slate-500">Pilihan belum tersedia.</p>
                     <button
-                        v-for="opt in options"
+                        v-for="opt in filteredOptions"
                         :key="opt.value"
                         type="button"
                         @click="select(opt.value)"

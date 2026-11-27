@@ -1,7 +1,7 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Modal from '@/Components/Modal.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 const props = defineProps({
@@ -73,7 +73,8 @@ const submitDelete = () => {
                 <div>
                     <h2 class="text-balance text-lg font-bold text-slate-900">Mata Pelajaran</h2>
                     <p class="text-pretty text-sm text-slate-500">
-                        Kelola daftar mata pelajaran. Mapel akan ditambahkan ke kelas di halaman detail kelas.
+                        Tambahkan nama mapel sekali di sini. Pilih mapel untuk setiap tingkat melalui kurikulum tahun ajaran.
+                        <Link :href="route('operator.curriculum.index')" class="font-semibold text-primary-700 underline">Buka kurikulum</Link>
                     </p>
                 </div>
                 <button
@@ -285,7 +286,7 @@ const submitDelete = () => {
                 <h3 class="text-balance text-base font-bold text-slate-900">Hapus Mata Pelajaran</h3>
                 <p class="text-pretty mt-1.5 text-sm text-slate-500">
                     Yakin hapus <span class="font-semibold text-slate-700">{{ deleteTarget?.name }}</span>?
-                    Data komponen nilai yang terkait juga akan ikut terhapus.
+                    {{ deleteForm.errors.subject ?? 'Hanya mapel yang belum dipakai yang bisa dihapus.' }}
                 </p>
             </div>
             <div class="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">

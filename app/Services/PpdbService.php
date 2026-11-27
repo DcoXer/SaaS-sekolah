@@ -197,14 +197,14 @@ class PpdbService
             return;
         }
 
-        $academicYear = AcademicYear::where('status', 'active')->first();
-        if (! $academicYear) return;
+        $yearId = $setting->academic_year_id ?? AcademicYear::where('status', 'active')->value('id');
+        if (! $yearId) return;
 
         $ppdbInvoice = new Invoice([
             'student_id'           => null,
             'ppdb_registration_id' => $reg->id,
             'payment_type_id'      => null,
-            'academic_year_id'     => $academicYear->id,
+            'academic_year_id'     => $yearId,
             'amount'               => $setting->uang_masuk_amount,
             'due_date'             => $setting->announcement_date ?? now()->addDays(14),
         ]);

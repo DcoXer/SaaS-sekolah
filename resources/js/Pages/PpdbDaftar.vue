@@ -3,7 +3,6 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref, watch, computed, nextTick } from 'vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import FilterSelect from '@/Components/FilterSelect.vue';
-import PublicHeader from '@/Components/PublicHeader.vue';
 
 defineOptions({ layout: PublicLayout });
 
@@ -59,60 +58,62 @@ const loadingRegency  = ref(false);
 const loadingDistrict = ref(false);
 const loadingVillage  = ref(false);
 
-const fetchProvinces = async () => {
-    const res = await fetch(`${API}/provinces.json`);
-    provinces.value = await res.json();
-};
-fetchProvinces();
+const regionError = ref('');
+const retryRequest = ref(null);
 
-watch(selectedProvince, async (id, _, onCleanup) => {
+async function loadRegion(endpoint, options, loading, signal) {
+    const request = () => loadRegion(endpoint, options, loading, signal);
+    retryRequest.value = null;
+    regionError.value = '';
+    loading.value = true;
+    try {
+        const response = await fetch(`${API}/${endpoint}.json`, { signal });
+        if (!response.ok) throw new Error('Gagal memuat wilayah');
+        const data = await response.json();
+        if (!signal.aborted) options.value = data;
+    } catch {
+        if (!signal.aborted) {
+            regionError.value = 'Daftar wilayah gagal dimuat. Periksa koneksi lalu coba lagi.';
+            retryRequest.value = request;
+        }
+    } finally {
+        if (!signal.aborted) loading.value = false;
+    }
+}
+
+const loadingProvince = ref(false);
+loadRegion('provinces', provinces, loadingProvince, new AbortController().signal);
+
+watch(selectedProvince, (id, _, onCleanup) => {
     form.province = provinces.value.find(p => p.id === id)?.name ?? '';
-    form.regency  = ''; form.district = ''; form.village = '';
+    form.regency = ''; form.district = ''; form.village = '';
     selectedRegency.value = ''; selectedDistrict.value = '';
     regencies.value = []; districts.value = []; villages.value = [];
     if (!id) return;
     const controller = new AbortController();
     onCleanup(() => controller.abort());
-    loadingRegency.value = true;
-    try {
-        const res = await fetch(`${API}/regencies/${id}.json`, { signal: controller.signal });
-        regencies.value = await res.json();
-    } catch (e) {
-        if (e.name !== 'AbortError') console.error(e);
-    } finally { loadingRegency.value = false; }
+    loadRegion(`regencies/${id}`, regencies, loadingRegency, controller.signal);
 });
 
-watch(selectedRegency, async (id, _, onCleanup) => {
-    form.regency  = regencies.value.find(r => r.id === id)?.name ?? '';
+watch(selectedRegency, (id, _, onCleanup) => {
+    form.regency = regencies.value.find(r => r.id === id)?.name ?? '';
     form.district = ''; form.village = '';
     selectedDistrict.value = '';
     districts.value = []; villages.value = [];
     if (!id) return;
     const controller = new AbortController();
     onCleanup(() => controller.abort());
-    loadingDistrict.value = true;
-    try {
-        const res = await fetch(`${API}/districts/${id}.json`, { signal: controller.signal });
-        districts.value = await res.json();
-    } catch (e) {
-        if (e.name !== 'AbortError') console.error(e);
-    } finally { loadingDistrict.value = false; }
+    loadRegion(`districts/${id}`, districts, loadingDistrict, controller.signal);
 });
 
-watch(selectedDistrict, async (id, _, onCleanup) => {
+watch(selectedDistrict, (id, _, onCleanup) => {
     form.district = districts.value.find(d => d.id === id)?.name ?? '';
-    form.village  = '';
+    form.village = '';
     villages.value = [];
     if (!id) return;
     const controller = new AbortController();
     onCleanup(() => controller.abort());
-    loadingVillage.value = true;
-    try {
-        const res = await fetch(`${API}/villages/${id}.json`, { signal: controller.signal });
-        villages.value = await res.json();
-    } catch (e) {
-        if (e.name !== 'AbortError') console.error(e);
-    } finally { loadingVillage.value = false; }
+    loadRegion(`villages/${id}`, villages, loadingVillage, controller.signal);
 });
 
 // ── Form
@@ -276,8 +277,6 @@ const regionOptions = (regions, useName = false) => regions.map(({ id, name }) =
 
     <div class="min-h-screen bg-slate-50 font-sans antialiased" style="font-family:'Plus Jakarta Sans',sans-serif">
 
-        <PublicHeader :school="school" :can-login="canLogin" :is-logged-in="isLoggedIn"
-            :dashboard-route="dashboardRoute" active-page="ppdb" />
 
         <!-- Page header -->
         <div class="border-b border-slate-200 bg-white">
@@ -431,10 +430,14 @@ const regionOptions = (regions, useName = false) => regions.map(({ id, name }) =
                         </div>
                     </div>
                     <div class="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
+                        <div v-if="regionError" role="alert" class="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                            {{ regionError }}
+                            <button type="button" class="ml-1 font-semibold underline" @click="retryRequest?.()">Coba lagi</button>
+                        </div>
                         <div>
                             <label for="province" class="mb-1.5 block text-xs font-semibold text-slate-700">Provinsi <span class="text-red-500">*</span></label>
                             <FilterSelect name="province" v-model="selectedProvince" block :options="regionOptions(provinces)"
-                                placeholder="Pilih provinsi" :has-error="!!err('province')" />
+                                 :disabled="loadingProvince" :placeholder="loadingProvince ? 'Memuat provinsi...' : 'Pilih provinsi'" :has-error="!!err('province')" />
                             <p v-if="err('province')" class="mt-1 text-xs text-red-500">{{ err('province') }}</p>
                         </div>
                         <div>
@@ -825,9 +828,6 @@ const regionOptions = (regions, useName = false) => regions.map(({ id, name }) =
             </form>
         </div>
 
-        <footer class="border-t border-slate-200 bg-white py-6">
-            <p class="text-center text-xs text-slate-400">&copy; {{ new Date().getFullYear() }} {{ school?.name }}</p>
-        </footer>
     </div>
 </template>
 

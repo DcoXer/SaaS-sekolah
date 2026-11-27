@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
+use App\Models\ReportCard;
 use App\Services\AcademicYearService;
 use App\Services\ReportCardService;
 use Inertia\Inertia;
@@ -34,7 +35,12 @@ class ReportCardController extends Controller
         }
 
         return Inertia::render('Siswa/ReportCard/Index', [
-            'reportCards' => $reportCards,
+            'reportCards' => (object) $reportCards,
+            'archive' => $student ? ReportCard::where('student_id', $student->id)
+                ->where('status', 'approved')
+                ->when($activeYear, fn ($query) => $query->where('academic_year_id', '!=', $activeYear->id))
+                ->with('academicYear:id,name')->orderByDesc('academic_year_id')->orderByDesc('semester')
+                ->get(['id', 'academic_year_id', 'semester']) : [],
             'activeYear'  => $activeYear,
         ]);
     }
@@ -51,18 +57,19 @@ class ReportCardController extends Controller
         $student    = $user->student;
         $activeYear = $this->academicYearService->getActive();
 
-        abort_if(!$student || !$activeYear, 404);
+        abort_if(!$student, 404);
 
-        $reportCard = $this->service->getByStudent($student, $activeYear, $semester);
-
-        abort_if(!$reportCard || !$reportCard->isApproved(), 404);
+        $yearId = request()->integer('year', $activeYear?->id ?? 0);
+        $reportCard = ReportCard::where('student_id', $student->id)
+            ->where('academic_year_id', $yearId)->where('semester', $semester)
+            ->where('status', 'approved')->firstOrFail();
 
         $reportData = $this->service->reportData($reportCard);
 
         return Inertia::render('Siswa/ReportCard/Show', [
             'reportCard' => $reportCard,
             'reportData' => $reportData,
-            'activeYear' => $activeYear,
+            'activeYear' => $reportCard->academicYear,
         ]);
     }
 }

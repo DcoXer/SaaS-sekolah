@@ -234,7 +234,7 @@ const formatDate = (dateStr) => {
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
                     </svg>
                     <p class="text-pretty text-xs text-amber-700">
-                        Siswa aktif tingkat 1 sampai 5 yang terdaftar di rombel tahun sebelumnya naik satu tingkat dan memulai tahun baru tanpa rombel. Penempatan awal mereka di tahun baru akan dilepas. Siswa tingkat 6 dari rombel sebelumnya lulus. Pendaftar PPDB yang diterima untuk tahun ini masuk sebagai siswa kelas 1.
+                        Siswa aktif tingkat 1 sampai 5 naik satu tingkat dan memulai tahun baru tanpa rombel. Penempatan awal mereka di tahun baru akan dilepas. Siswa tingkat 6 lulus. Pendaftar PPDB yang diterima untuk tahun ini masuk sebagai siswa kelas 1.
                     </p>
                 </div>
 

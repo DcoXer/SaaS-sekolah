@@ -77,9 +77,7 @@ class StudentService
 
             // Assign ke kelas kalau academic_year & classroom dipilih
             if (!empty($data['classroom_id']) && !empty($data['academic_year_id'])) {
-                $student->classrooms()->attach($data['classroom_id'], [
-                    'academic_year_id' => $data['academic_year_id'],
-                ]);
+                $this->assignToClassroom($student, $data['classroom_id'], $data['academic_year_id']);
             }
 
             return $student;
@@ -89,6 +87,18 @@ class StudentService
     public function update(Student $student, array $data): Student
     {
         return DB::transaction(function () use ($student, $data) {
+            $year = AcademicYear::where('status', 'active')->lockForUpdate()->first();
+            $student = Student::lockForUpdate()->findOrFail($student->id);
+            if (isset($data['original_grade']) && $student->grade != $data['original_grade']) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'grade' => 'Tingkat siswa sudah berubah. Muat ulang halaman sebelum menyimpan.',
+                ]);
+            }
+            if ($year && $student->grade != $data['grade'] && $student->classrooms()->wherePivot('academic_year_id', $year->id)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'grade' => 'Keluarkan siswa dari rombel aktif sebelum mengoreksi tingkat.',
+                ]);
+            }
             $student->update([
                 'nisn'          => $data['nisn'] ?? null,
                 'nik'           => $data['nik'] ?? null,
@@ -123,29 +133,17 @@ class StudentService
 
     public function assignToClassroom(Student $student, int $classroomId, int $academicYearId): void
     {
-        // Cek status tahun ajaran — hanya boleh assign ke tahun yang masih active
-        $academicYear = AcademicYear::findOrFail($academicYearId);
-        abort_if(
-            $academicYear->status === 'closed',
-            422,
-            'Tidak dapat assign siswa ke kelas pada tahun ajaran yang sudah ditutup.'
-        );
-
-        // Cek apakah sudah ada di tahun ajaran ini
-        $exists = $student->classrooms()
-                          ->wherePivot('academic_year_id', $academicYearId)
-                          ->exists();
-
-        if ($exists) {
-            // Update classroom di tahun ajaran yang sama
-            $student->classrooms()
-                    ->wherePivot('academic_year_id', $academicYearId)
-                    ->sync([$classroomId => ['academic_year_id' => $academicYearId]]);
-        } else {
-            $student->classrooms()->attach($classroomId, [
-                'academic_year_id' => $academicYearId,
-            ]);
-        }
+        DB::transaction(function () use ($student, $classroomId, $academicYearId) {
+            $year = AcademicYear::lockForUpdate()->findOrFail($academicYearId);
+            $room = Classroom::findOrFail($classroomId);
+            $student = Student::lockForUpdate()->findOrFail($student->id);
+            abort_unless($year->isActive() && $room->academic_year_id == $year->id, 422, 'Pilih rombel pada tahun ajaran aktif.');
+            abort_unless($student->isActive() && $room->grade == $student->grade, 422, 'Tingkat siswa harus sesuai dengan rombel.');
+            \App\Models\StudentClassroom::updateOrCreate(
+                ['student_id' => $student->id, 'academic_year_id' => $year->id],
+                ['classroom_id' => $room->id]
+            );
+        });
     }
 
     public function generateAccount(Student $student, array $data): void

@@ -1,12 +1,11 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Modal from '@/Components/Modal.vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
-import { ref, computed, watch, onMounted } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { ref, computed, watch } from 'vue';
 
 const props = defineProps({
     calendar:     { type: Array,  required: true },
-    summary:      { type: Object, required: true },
     currentMonth: { type: Number, required: true },
     currentYear:  { type: Number, required: true },
     schoolLat:    { type: Number, default: null },
@@ -36,20 +35,10 @@ const isCurrentMonth = computed(() =>
 );
 const todayStr = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(now);
 
-const todayEntry = computed(() => props.calendar.find(e => e.date === todayStr) ?? null);
-
-// ── Calendar Grid ──────────────────────────────────────────────────────────────
-// Hitung offset awal bulan (0=Min, 1=Sen, ...)
 const firstDayOffset = computed(() => {
     const d = new Date(props.currentYear, props.currentMonth - 1, 1);
     return d.getDay(); // 0 = Sunday
 });
-const calendarCells = computed(() => {
-    const cells = Array(firstDayOffset.value).fill(null); // leading blanks
-    return cells.concat(props.calendar);
-});
-
-// ── Status Config ──────────────────────────────────────────────────────────────
 const statusConfig = {
     hadir: { label: 'Hadir', badge: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200', dot: 'bg-emerald-500', cell: 'bg-emerald-500', light: 'bg-emerald-50 ring-emerald-300' },
     izin:  { label: 'Izin',  badge: 'bg-sky-50 text-sky-700 ring-1 ring-sky-200',             dot: 'bg-sky-500',     cell: 'bg-sky-500',     light: 'bg-sky-50 ring-sky-300'       },
@@ -57,44 +46,10 @@ const statusConfig = {
     alpha: { label: 'Alpha', badge: 'bg-red-50 text-red-700 ring-1 ring-red-200',             dot: 'bg-red-500',     cell: 'bg-red-500',     light: 'bg-red-50 ring-red-300'       },
 };
 
-const hadirPct = computed(() => {
-    const t = props.summary.total;
-    return t > 0 ? Math.round((props.summary.hadir / t) * 100) : 0;
-});
-
-// ── Geolocation — schoolConfigured harus sebelum onMounted ────────────────────
 const schoolConfigured = computed(() => props.schoolLat !== null && props.schoolLng !== null);
 
 // ── Location Permission Warning ────────────────────────────────────────────────
 // 'unknown' | 'prompt' | 'denied' | 'granted'
-const locationPermission = ref('unknown');
-
-onMounted(async () => {
-    if (!schoolConfigured.value) return;
-    if (!navigator.permissions) { locationPermission.value = 'prompt'; return; }
-    try {
-        const result = await navigator.permissions.query({ name: 'geolocation' });
-        locationPermission.value = result.state;
-        result.onchange = () => { locationPermission.value = result.state; };
-    } catch {
-        locationPermission.value = 'prompt';
-    }
-});
-
-const showLocationWarning = computed(() =>
-    schoolConfigured.value && locationPermission.value !== 'granted'
-);
-
-async function requestLocation() {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-        () => { locationPermission.value = 'granted'; },
-        () => { locationPermission.value = 'denied'; },
-        { timeout: 10000 }
-    );
-}
-
-// ── Geolocation ────────────────────────────────────────────────────────────────
 const geoStatus   = ref('idle');
 const geoDistance = ref(null);
 const geoLat      = ref(null);
@@ -222,158 +177,15 @@ function handleCellClick(entry) {
 
         <div class="space-y-5 pb-8">
 
-            <!-- ── Summary banner ─────────────────────────────────────────── -->
-            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-500 via-teal-500 to-cyan-600 p-5 shadow-lg shadow-primary-200">
-                <div class="pointer-events-none absolute -right-6 -top-6 size-36 rounded-full bg-white/10 blur-2xl" />
-                <div class="pointer-events-none absolute -bottom-4 left-1/3 size-24 rounded-full bg-white/10 blur-xl" />
-
-                <!-- Month nav -->
-                <div class="relative mb-4 flex items-center justify-between">
-                    <button @click="prevMonth"
-                        class="flex size-8 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur-sm transition hover:bg-white/30">
-                        <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
-                        </svg>
-                    </button>
-                    <div class="text-center">
-                        <p class="text-xs font-semibold uppercase tracking-widest text-primary-100">Absensi Saya</p>
-                        <h2 class="text-lg font-extrabold text-white">{{ monthNames[currentMonth] }} {{ currentYear }}</h2>
-                    </div>
-                    <button @click="nextMonth" :disabled="isCurrentMonth"
-                        class="flex size-8 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur-sm transition hover:bg-white/30 disabled:opacity-30">
-                        <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
-                        </svg>
-                    </button>
-                </div>
-
-                <!-- Stats -->
-                <div class="relative grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    <div class="flex flex-col items-center gap-0.5 rounded-2xl bg-white/15 py-3 backdrop-blur-sm">
-                        <span class="tabular-nums text-xl font-extrabold text-white">{{ summary.hadir }}</span>
-                        <span class="text-[11px] font-semibold text-primary-100">Hadir</span>
-                    </div>
-                    <div class="flex flex-col items-center gap-0.5 rounded-2xl bg-white/15 py-3 backdrop-blur-sm">
-                        <span class="tabular-nums text-xl font-extrabold text-white">{{ summary.izin }}</span>
-                        <span class="text-[11px] font-semibold text-primary-100">Izin</span>
-                    </div>
-                    <div class="flex flex-col items-center gap-0.5 rounded-2xl bg-white/15 py-3 backdrop-blur-sm">
-                        <span class="tabular-nums text-xl font-extrabold text-white">{{ summary.sakit }}</span>
-                        <span class="text-[11px] font-semibold text-primary-100">Sakit</span>
-                    </div>
-                    <div class="flex flex-col items-center gap-0.5 rounded-2xl bg-white/15 py-3 backdrop-blur-sm">
-                        <span class="tabular-nums text-xl font-extrabold text-white">{{ summary.alpha }}</span>
-                        <span class="text-[11px] font-semibold text-primary-100">Alpha</span>
-                    </div>
-                </div>
-
-                <!-- Progress bar -->
-                <div v-if="summary.total > 0" class="relative mt-3">
-                    <div class="flex h-1.5 overflow-hidden rounded-full bg-white/20">
-                        <div class="h-full bg-white transition-all" :style="{ width: hadirPct + '%' }" />
-                    </div>
-                    <p class="mt-1.5 text-right text-xs font-semibold text-primary-100">
-                        {{ hadirPct }}% kehadiran · {{ summary.total }} hari tercatat
-                    </p>
-                </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h1 class="text-lg font-semibold">Kalender absensi</h1>
+                <Link :href="route('guru.attendance.history')" class="text-sm font-semibold text-primary-700 underline">Riwayat absensi</Link>
             </div>
-
-            <!-- ── Location warning ───────────────────────────────────────── -->
-            <Transition
-                enter-from-class="opacity-0 -translate-y-2"
-                enter-active-class="transition duration-300"
-                leave-to-class="opacity-0 -translate-y-2"
-                leave-active-class="transition duration-200"
-            >
-                <div v-if="showLocationWarning"
-                    class="overflow-hidden rounded-2xl border shadow-sm"
-                    :class="locationPermission === 'denied'
-                        ? 'border-red-200 bg-red-50'
-                        : 'border-amber-200 bg-amber-50'">
-                    <div class="flex flex-wrap items-start gap-3 px-5 py-4">
-                        <!-- Icon -->
-                        <div class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl"
-                            :class="locationPermission === 'denied' ? 'bg-red-100' : 'bg-amber-100'">
-                            <svg v-if="locationPermission === 'denied'" class="size-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-                            </svg>
-                            <svg v-else class="size-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
-                            </svg>
-                        </div>
-                        <!-- Text -->
-                        <div class="min-w-0 flex-1">
-                            <p class="text-sm font-bold"
-                                :class="locationPermission === 'denied' ? 'text-red-700' : 'text-amber-700'">
-                                {{ locationPermission === 'denied'
-                                    ? 'Akses lokasi ditolak'
-                                    : 'Izinkan akses lokasi' }}
-                            </p>
-                            <p class="mt-0.5 text-xs leading-relaxed"
-                                :class="locationPermission === 'denied' ? 'text-red-600' : 'text-amber-600'">
-                                {{ locationPermission === 'denied'
-                                    ? 'Absensi dengan status Hadir memerlukan verifikasi lokasi. Buka pengaturan browser dan izinkan akses lokasi untuk situs ini.'
-                                    : 'Absensi dengan status Hadir memerlukan verifikasi lokasi agar sistem dapat memastikan kamu berada di area sekolah.' }}
-                            </p>
-                        </div>
-                        <!-- CTA -->
-                        <button v-if="locationPermission !== 'denied'"
-                            @click="requestLocation"
-                            class="shrink-0 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-amber-600 active:scale-95">
-                            Izinkan
-                        </button>
-                    </div>
-                </div>
-            </Transition>
-
-            <!-- ── Today CTA ───────────────────────────────────────────────── -->
-            <div v-if="isCurrentMonth && todayEntry && !todayEntry.is_weekend"
-                class="overflow-hidden rounded-2xl border bg-white shadow-sm"
-                :class="todayEntry.attendance ? 'border-slate-100' : 'border-primary-200 shadow-primary-100'">
-                <div class="flex flex-wrap items-center gap-3 px-5 py-4">
-                    <div class="flex size-11 shrink-0 items-center justify-center rounded-2xl"
-                        :class="todayEntry.attendance
-                            ? (statusConfig[todayEntry.attendance.status]?.light ?? 'bg-slate-100')
-                            : 'bg-primary-50 ring-4 ring-primary-100'">
-                        <svg v-if="!todayEntry.attendance" class="size-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
-                        </svg>
-                        <span v-else class="size-3 rounded-full" :class="statusConfig[todayEntry.attendance.status]?.dot"></span>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p class="text-[11px] font-bold uppercase tracking-wider"
-                            :class="todayEntry.attendance ? 'text-slate-400' : 'text-primary-600'">Hari Ini</p>
-                        <p class="text-sm font-bold text-slate-900">
-                            {{ todayEntry.day_name }}, {{ todayEntry.day }} {{ monthNames[currentMonth] }}
-                        </p>
-                        <p v-if="todayEntry.attendance" class="text-xs text-slate-400 mt-0.5">
-                            {{ todayEntry.attendance.notes || statusConfig[todayEntry.attendance.status]?.label }}
-                        </p>
-                    </div>
-                    <div class="flex shrink-0 gap-2">
-                        <template v-if="todayEntry.attendance">
-                            <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-                                :class="statusConfig[todayEntry.attendance.status]?.badge">
-                                <span class="size-1.5 rounded-full" :class="statusConfig[todayEntry.attendance.status]?.dot"></span>
-                                {{ statusConfig[todayEntry.attendance.status]?.label }}
-                            </span>
-                            <button @click="openEdit(todayEntry)"
-                                class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
-                                Edit
-                            </button>
-                        </template>
-                        <button v-else @click="openAdd(todayEntry.date)"
-                            class="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-primary-200 transition hover:bg-primary-600 active:scale-95">
-                            <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-                            </svg>
-                            Check In
-                        </button>
-                    </div>
-                </div>
+            <div class="flex items-center justify-between gap-2 text-sm">
+                <button @click="prevMonth" class="p-2">Bulan sebelumnya</button>
+                <strong>{{ monthNames[currentMonth] }} {{ currentYear }}</strong>
+                <button @click="nextMonth" :disabled="isCurrentMonth" class="p-2 disabled:opacity-40">Bulan berikutnya</button>
             </div>
-
             <!-- ── Calendar grid ──────────────────────────────────────────── -->
             <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
                 <!-- Day headers -->
@@ -391,7 +203,7 @@ function handleCellClick(entry) {
                     <div v-for="n in firstDayOffset" :key="'blank-' + n" class="bg-white" />
 
                     <!-- Day cells -->
-                    <div
+                    <button type="button" :disabled="entry.is_weekend || entry.date > todayStr" :aria-label="entry.date"
                         v-for="entry in calendar" :key="entry.date"
                         class="relative flex min-h-[3.75rem] flex-col items-center pt-2.5 bg-white transition-colors"
                         :class="[
@@ -431,7 +243,7 @@ function handleCellClick(entry) {
                             <span v-else-if="!entry.is_weekend && entry.date < todayStr"
                                 class="size-2 rounded-full bg-slate-200" />
                         </div>
-                    </div>
+                    </button>
                 </div>
 
                 <!-- Legend -->
@@ -446,79 +258,6 @@ function handleCellClick(entry) {
                     </div>
                     <p class="ml-auto text-[11px] text-slate-400">Klik tanggal untuk input/edit</p>
                 </div>
-            </div>
-
-            <!-- ── Riwayat list ────────────────────────────────────────────── -->
-            <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-                <div class="border-b border-slate-50 px-5 py-4">
-                    <h3 class="text-sm font-bold text-slate-800">Riwayat Kehadiran</h3>
-                </div>
-
-                <ul class="divide-y divide-slate-50">
-                    <template v-for="entry in [...calendar].reverse()" :key="entry.date">
-                        <li v-if="!entry.is_weekend && entry.date <= todayStr"
-                            class="group flex items-center gap-3.5 px-5 py-3 transition-colors"
-                            :class="entry.date === todayStr ? 'bg-primary-50/50' : 'hover:bg-slate-50/70'"
-                        >
-                            <!-- Day badge -->
-                            <div class="flex size-9 shrink-0 flex-col items-center justify-center rounded-xl text-center"
-                                :class="entry.date === todayStr ? 'bg-primary-500 shadow-sm shadow-primary-200' : 'bg-slate-100'">
-                                <span class="text-xs font-extrabold leading-none"
-                                    :class="entry.date === todayStr ? 'text-white' : 'text-slate-700'">
-                                    {{ entry.day }}
-                                </span>
-                                <span class="text-[9px] font-semibold"
-                                    :class="entry.date === todayStr ? 'text-primary-100' : 'text-slate-400'">
-                                    {{ entry.day_name.slice(0, 3) }}
-                                </span>
-                            </div>
-
-                            <!-- Info -->
-                            <div class="min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-sm font-semibold text-slate-800">{{ entry.day_name }}</span>
-                                    <span v-if="entry.date === todayStr"
-                                        class="rounded-full bg-primary-100 px-2 py-0.5 text-[10px] font-bold text-primary-700">
-                                        Hari ini
-                                    </span>
-                                </div>
-                                <p class="text-xs text-slate-400">{{ entry.date }}</p>
-                                <p v-if="entry.attendance?.notes" class="mt-0.5 text-xs text-slate-500 italic">
-                                    "{{ entry.attendance.notes }}"
-                                </p>
-                            </div>
-
-                            <!-- Status -->
-                            <div class="flex shrink-0 items-center gap-2">
-                                <span v-if="entry.attendance"
-                                    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                    :class="statusConfig[entry.attendance.status]?.badge">
-                                    <span class="size-1.5 rounded-full" :class="statusConfig[entry.attendance.status]?.dot"></span>
-                                    {{ statusConfig[entry.attendance.status]?.label }}
-                                </span>
-                                <span v-else class="text-xs text-slate-300 italic">Belum diisi</span>
-                            </div>
-
-                            <!-- Actions -->
-                            <div class="flex shrink-0 gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
-                                <button v-if="!entry.attendance" @click="openAdd(entry.date)"
-                                    class="rounded-lg bg-primary-500 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-600">
-                                    Input
-                                </button>
-                                <template v-if="entry.attendance">
-                                    <button @click="openEdit(entry)"
-                                        class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-                                        Edit
-                                    </button>
-                                    <button @click="deleteTarget = entry"
-                                        class="rounded-lg border border-red-100 px-2.5 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50">
-                                        Hapus
-                                    </button>
-                                </template>
-                            </div>
-                        </li>
-                    </template>
-                </ul>
             </div>
 
         </div>

@@ -37,7 +37,7 @@ class TeacherSubjectServiceTest extends TestCase
         $this->classroom = Classroom::create([
             'academic_year_id' => $this->academicYear->id,
             'name'             => 'Kelas 1A',
-            'grade'            => 1,
+            'grade'            => 4,
         ]);
 
         $user = User::create([
@@ -48,6 +48,7 @@ class TeacherSubjectServiceTest extends TestCase
 
         $this->teacher = Teacher::create([
             'user_id' => $user->id,
+            'type' => 'guru_bidang',
             'gender'  => 'L',
         ]);
 
@@ -55,6 +56,7 @@ class TeacherSubjectServiceTest extends TestCase
             'name'  => 'Matematika',
             'grade' => 1,
         ]);
+        app(\App\Services\CurriculumService::class)->save($this->academicYear->id, 4, [$this->subject->id], []);
     }
 
     public function test_can_assign_teacher_to_subject(): void
@@ -99,7 +101,7 @@ class TeacherSubjectServiceTest extends TestCase
 
         $this->service->unassign($assignment);
 
-        $this->assertDatabaseMissing('teacher_subjects', ['id' => $assignment->id]);
+        $this->assertDatabaseHas('teacher_subjects', ['id' => $assignment->id, 'teacher_id' => null]);
     }
 
     public function test_can_sync_classroom_assignments(): void
@@ -114,9 +116,11 @@ class TeacherSubjectServiceTest extends TestCase
 
         $teacher2 = Teacher::create([
             'user_id' => $user2->id,
+            'type' => 'guru_bidang',
             'gender'  => 'P',
         ]);
 
+        app(\App\Services\CurriculumService::class)->save($this->academicYear->id, 4, [$subject2->id, $this->subject->id], [$this->subject->id]);
         // Assign awal
         $this->service->assign([
             'teacher_id'       => $this->teacher->id,

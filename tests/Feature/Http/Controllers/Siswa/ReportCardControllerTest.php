@@ -105,6 +105,18 @@ class ReportCardControllerTest extends TestCase
         $response->assertStatus(404);
     }
 
+    public function test_approved_report_remains_accessible_from_the_archive(): void
+    {
+        $this->academicYear->update(['status' => 'closed']);
+        $this->actingAs($this->siswa)->get(route('siswa.report-cards.index'))
+            ->assertInertia(fn ($page) => $page->has('archive', 1)->where('archive.0.id', $this->reportCard->id));
+
+        $url = route('siswa.report-cards.show', ['semester' => 1, 'year' => $this->academicYear->id]);
+        $this->get($url)->assertOk();
+        $this->reportCard->update(['status' => 'draft']);
+        $this->get($url)->assertNotFound();
+    }
+
     public function test_returns_404_without_active_year(): void
     {
         $this->academicYear->update(['status' => 'closed']);

@@ -1,8 +1,10 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed } from 'vue';
+import PublicHeroPhoto from '@/Components/PublicHeroPhoto.vue';
+import { useHeroRotation } from '@/utils/useHeroRotation';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
-import PublicHeader from '@/Components/PublicHeader.vue';
+import Modal from '@/Components/Modal.vue';
 import JsonLd from '@/Components/JsonLd.vue';
 
 defineOptions({ layout: PublicLayout });
@@ -17,20 +19,8 @@ const props = defineProps({
     heroPhotos:     { type: Array,   default: () => [] },
 });
 
-const heroPhotosList = computed(() => props.heroPhotos ?? []);
-const heroBgIndex    = ref(0);
-const heroBgUrl      = computed(() => heroPhotosList.value[heroBgIndex.value] ?? null);
-
-let heroBgTimer = null;
-onMounted(() => {
-    if (heroPhotosList.value.length > 1) {
-        heroBgTimer = setInterval(() => {
-            heroBgIndex.value = (heroBgIndex.value + 1) % heroPhotosList.value.length;
-        }, 5000);
-    }
-});
-onUnmounted(() => clearInterval(heroBgTimer));
-
+const { photo: heroBgUrl } = useHeroRotation(computed(() => props.heroPhotos));
+const failedThumbs = ref({});
 const activeTab = ref('all');
 const lightbox  = ref(null);
 const lbIndex   = ref(0);
@@ -46,10 +36,18 @@ const filtered = computed(() => {
     return props.galleries.filter(g => g.type === activeTab.value);
 });
 
-const ytId    = (url) => { if (!url) return null; const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&\n?#]+)/); return m?.[1] ?? null; };
-const ytThumb = (url) => { const id = ytId(url); return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null; };
-const ytEmbed = (url) => { const id = ytId(url); return id ? `https://www.youtube.com/embed/${id}` : null; };
-
+function ytId(value) {
+    try {
+        const url = new URL(value);
+        const host = url.hostname.replace(/^(www\.|m\.)/, '');
+        const id = host === 'youtu.be' ? url.pathname.slice(1) : host === 'youtube.com'
+            ? (url.searchParams.get('v') ?? url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1]) : null;
+        return /^[\w-]{11}$/.test(id ?? '') ? id : null;
+    } catch { return null; }
+}
+const ytThumb = (url) => ytId(url) ? 'https://img.youtube.com/vi/' + ytId(url) + '/hqdefault.jpg' : null;
+const ytEmbed = (url) => ytId(url) ? 'https://www.youtube.com/embed/' + ytId(url) : null;
+const featuredId = computed(() => filtered.value.length >= 3 && filtered.value[0]?.type === 'photo' && filtered.value[0]?.file_url ? filtered.value[0].id : null);
 const openLightbox = (item) => {
     lbIndex.value = filtered.value.findIndex(g => g.id === item.id);
     lightbox.value = item;
@@ -99,198 +97,68 @@ const jsonLd = computed(() => ({
     </Head>
     <JsonLd :data="jsonLd" />
 
-    <div class="min-h-screen overflow-x-hidden bg-white font-sans antialiased" style="font-family:'Plus Jakarta Sans',sans-serif">
+    <div class="min-h-screen bg-white font-sans antialiased" style="font-family:'Plus Jakarta Sans',sans-serif">
 
-        <PublicHeader
-            :school="school"
-            :can-login="canLogin"
-            :is-logged-in="isLoggedIn"
-            :dashboard-route="dashboardRoute"
-            :ppdb-active="ppdbActive"
-            active-page="galeri"
-        />
 
-        <!-- ── Hero ────────────────────────────────────────────────────── -->
-        <div
-            class="relative overflow-hidden py-20 transition-all duration-1000"
-            :class="heroBgUrl ? '' : 'bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700'"
-            :style="heroBgUrl ? `background-image:url('${heroBgUrl}');background-size:cover;background-position:center` : ''"
-        >
-            <!-- Overlay gelap saat ada foto -->
-            <div v-if="heroBgUrl" class="absolute inset-0 bg-black/55"/>
-            <!-- Dekorasi (hanya saat tidak ada foto) -->
-            <div v-if="!heroBgUrl" class="absolute -right-24 -top-24 size-80 rounded-full bg-white/5"/>
-            <div v-if="!heroBgUrl" class="absolute -bottom-16 -left-16 size-64 rounded-full bg-white/5"/>
-            <!-- Grid dekorasi -->
-            <div class="absolute inset-0 opacity-5" style="background-image:repeating-linear-gradient(0deg,transparent,transparent 40px,white 40px,white 41px),repeating-linear-gradient(90deg,transparent,transparent 40px,white 40px,white 41px)"/>
-
-            <div class="relative mx-auto max-w-6xl px-6">
-                <div v-reveal class="text-center">
-                    <span class="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-amber-300">
-                        <span class="size-1.5 animate-pulse rounded-full bg-amber-400"/>
-                        Dokumentasi Sekolah
-                    </span>
-                    <h1 class="mt-4 text-4xl font-extrabold text-white lg:text-5xl">Galeri Sekolah</h1>
-                    <p class="mt-3 text-base text-primary-200">
-                        Kumpulan foto dan video kegiatan <span class="font-semibold text-white">{{ school?.name }}</span>
-                    </p>
+        <main>
+            <header class="relative isolate overflow-hidden bg-primary-950 text-white">
+                <template v-if="heroBgUrl">
+                    <PublicHeroPhoto slideshow :src="heroBgUrl" class="absolute inset-0 -z-20 size-full object-cover sm:left-auto sm:w-3/4"/>
+                    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-primary-950 from-25% via-primary-950/80 via-50% to-primary-950/15"></div>
+                </template>
+                <div v-reveal class="mx-auto flex min-h-[13rem] max-w-6xl flex-col items-start justify-center gap-3 px-4 py-6 sm:px-6">
+                    <nav aria-label="Breadcrumb" class="flex gap-2 text-sm"><Link href="/">Beranda</Link><span>/</span><span>Galeri</span></nav>
+                    <h1 class="text-4xl font-extrabold sm:text-5xl">Galeri</h1>
+                    <div aria-hidden="true" class="h-1 w-14 rounded bg-primary-400"></div>
+                    <p>Kumpulan foto dan video kegiatan {{ school?.name ?? 'sekolah' }}.</p>
                 </div>
-
-                <!-- Stats pill -->
-                <div v-reveal="{ delay: 120 }" class="mx-auto mt-8 flex w-fit flex-wrap justify-center gap-3">
-                    <div class="flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs text-white/80 backdrop-blur-sm">
-                        <svg class="size-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"/></svg>
-                        <span><strong class="text-white">{{ galleries.filter(g => g.type === 'photo').length }}</strong> Foto</span>
-                    </div>
-                    <div class="flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs text-white/80 backdrop-blur-sm">
-                        <svg class="size-3.5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"/></svg>
-                        <span><strong class="text-white">{{ galleries.filter(g => g.type === 'video').length }}</strong> Video</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ── Content ──────────────────────────────────────────────────── -->
-        <div class="mx-auto max-w-6xl px-6 py-14">
-
-            <!-- Tab filter -->
-            <div v-reveal class="mb-10 flex items-center gap-2">
-                <button
-                    v-for="tab in tabs" :key="tab.value"
-                    @click="activeTab = tab.value"
-                    class="group relative rounded-xl px-5 py-2.5 text-sm font-semibold transition-all duration-200"
-                    :class="activeTab === tab.value
-                        ? 'bg-primary-700 text-white shadow-md shadow-primary-200'
-                        : 'border border-slate-200 bg-white text-slate-500 hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700'"
-                >
-                    {{ tab.label }}
-                    <span class="ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold"
-                        :class="activeTab === tab.value ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-primary-100 group-hover:text-primary-600'">
-                        {{ tab.count.value }}
-                    </span>
-                </button>
-            </div>
-
-            <!-- Grid -->
-            <div v-if="filtered.length" class="columns-2 gap-5 sm:columns-3 lg:columns-4">
-                <div
-                    v-for="(item, i) in filtered" :key="item.id"
-                    v-reveal="{ delay: (i % 4) * 60 }"
-                    class="group mb-5 cursor-pointer break-inside-avoid overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-primary-200"
-                    @click="openLightbox(item)"
-                >
-                    <div class="relative overflow-hidden">
-                        <!-- Photo -->
-                        <img
-                            v-if="item.type === 'photo' && item.file_url"
-                            :src="item.file_url"
-                            :alt="item.caption ?? ''"
-                            class="w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        <!-- Video -->
-                        <div v-else-if="item.type === 'video'" class="relative">
-                            <img
-                                v-if="ytThumb(item.video_url)"
-                                :src="ytThumb(item.video_url)"
-                                class="w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            />
-                            <div class="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors duration-300 group-hover:bg-black/40">
-                                <div class="flex size-11 items-center justify-center rounded-full bg-white/95 shadow-xl transition-transform duration-200 group-hover:scale-110">
-                                    <svg class="size-5 translate-x-0.5 text-primary-700" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                                </div>
-                            </div>
-                            <!-- Video badge -->
-                            <span class="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-rose-600/90 px-2 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
-                                <svg class="size-2.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                                VIDEO
-                            </span>
-                        </div>
-                        <!-- Hover overlay -->
-                        <div class="absolute inset-0 flex items-end bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 p-3">
-                            <span class="text-xs font-semibold text-white">Lihat →</span>
-                        </div>
-                    </div>
-                    <div v-if="item.caption" class="px-3 py-2.5">
-                        <p class="text-xs font-medium leading-relaxed text-slate-500">{{ item.caption }}</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Empty state -->
-            <div v-else class="rounded-2xl border-2 border-dashed border-slate-200 py-24 text-center">
-                <svg class="mx-auto mb-3 size-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"/>
-                </svg>
-                <p class="font-semibold text-slate-500">Belum ada item galeri</p>
-                <button v-if="activeTab !== 'all'" @click="activeTab = 'all'" class="mt-2 text-sm font-semibold text-primary-600 hover:underline">Tampilkan semua</button>
-            </div>
-        </div>
-
-        <!-- Footer -->
-        <footer class="border-t border-slate-100 bg-slate-50 py-6">
-            <div class="mx-auto max-w-6xl px-6 text-center">
-                <p class="text-xs text-slate-400">&copy; {{ new Date().getFullYear() }} {{ school?.name ?? 'Sekolah' }}</p>
-            </div>
-        </footer>
-
-        <!-- ── Lightbox ──────────────────────────────────────────────────── -->
-        <Teleport to="body">
-            <Transition enter-from-class="opacity-0" enter-active-class="transition-opacity duration-200"
-                leave-to-class="opacity-0" leave-active-class="transition-opacity duration-150">
-                <div v-if="lightbox"
-                    class="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4"
-                    @click.self="lightbox = null">
-
-                    <!-- Close -->
-                    <button @click="lightbox = null"
-                        class="absolute right-4 top-4 z-10 flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20">
-                        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </header>
+            <div class="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+                <div v-reveal role="group" aria-label="Jenis media" class="flex flex-wrap gap-2 py-5">
+                    <button v-for="tab in tabs" :key="tab.value" :aria-pressed="activeTab === tab.value" @click="activeTab = tab.value"
+                        class="min-h-10 rounded-lg border transition-colors px-4 text-sm font-semibold" :class="activeTab === tab.value ? 'border-primary-700 bg-primary-700 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-primary-50'">
+                        {{ tab.label }} <small class="ml-1 tabular-nums">{{ tab.count.value }}</small>
                     </button>
-
-                    <!-- Prev/Next (only when multiple items) -->
-                    <template v-if="filtered.length > 1">
-                        <button @click="lbPrev"
-                            class="absolute left-3 top-1/2 z-10 -translate-y-1/2 flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/25 sm:left-5">
-                            <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
-                        </button>
-                        <button @click="lbNext"
-                            class="absolute right-3 top-1/2 z-10 -translate-y-1/2 flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/25 sm:right-5">
-                            <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                        </button>
-                    </template>
-
-                    <!-- Counter -->
-                    <div v-if="filtered.length > 1" class="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-3 py-1 text-xs text-white/60 backdrop-blur-sm">
-                        {{ lbIndex + 1 }} / {{ filtered.length }}
-                    </div>
-
-                    <!-- Content -->
-                    <Transition enter-from-class="opacity-0 scale-95" enter-active-class="transition-all duration-200"
-                        leave-to-class="opacity-0 scale-95" leave-active-class="transition-all duration-150" mode="out-in">
-                        <div :key="lightbox.id" class="flex max-h-[88vh] flex-col items-center">
-                            <img
-                                v-if="lightbox.type === 'photo'"
-                                :src="lightbox.file_url"
-                                :alt="lightbox.caption ?? ''"
-                                class="max-h-[82vh] max-w-full rounded-2xl object-contain shadow-2xl"
-                            />
-                            <div v-else class="w-full max-w-4xl">
-                                <div class="relative overflow-hidden rounded-2xl shadow-2xl" style="padding-top:56.25%">
-                                    <iframe
-                                        v-if="ytEmbed(lightbox.video_url)"
-                                        :src="ytEmbed(lightbox.video_url) + '?autoplay=1'"
-                                        class="absolute inset-0 size-full"
-                                        frameborder="0"
-                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                        allowfullscreen
-                                    />
-                                </div>
-                            </div>
-                            <p v-if="lightbox.caption" class="mt-3 max-w-lg text-center text-sm text-white/50">{{ lightbox.caption }}</p>
-                        </div>
-                    </Transition>
                 </div>
-            </Transition>
-        </Teleport>
+                <div v-if="filtered.length" class="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <button v-for="(item, i) in filtered" v-reveal="{ delay: (i % 4) * 60, amount: 16 }" :key="item.id" @click="openLightbox(item)"
+                        :aria-label="(item.type === 'photo' ? 'Lihat foto ' : 'Buka video ') + (item.caption || '')"
+                        class="group relative flex min-w-0 transition-colors flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-left hover:border-primary-400"
+                        :class="item.id === featuredId && 'lg:col-span-2'">
+                        <span class="relative block aspect-video w-full overflow-hidden bg-slate-100" :class="item.id === featuredId && 'lg:absolute lg:inset-0 lg:aspect-auto lg:h-full'">
+                            <img v-if="!failedThumbs[item.id] && (item.file_url || ytThumb(item.video_url))" :src="item.type === 'photo' ? item.file_url : ytThumb(item.video_url)" :alt="item.caption || (item.type === 'photo' ? 'Foto kegiatan' : 'Thumbnail video')" loading="lazy" @error="failedThumbs[item.id] = true" class="size-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"/>
+                            <span v-else class="grid h-full place-items-center px-2 text-center text-sm text-slate-600">Pratinjau tidak tersedia</span>
+                            <span v-if="item.type === 'video' && !failedThumbs[item.id] && ytThumb(item.video_url)" class="absolute inset-0 grid place-items-center"><span class="grid size-10 place-items-center rounded-full bg-black/65 text-white"><svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7z"/></svg></span></span>
+                        </span>
+                        <span class="block w-full break-words px-3 py-2" :class="item.id === featuredId && 'lg:relative lg:mt-auto lg:bg-gradient-to-t lg:from-black/80 lg:to-transparent lg:pt-10 lg:text-white'">
+                            <strong class="block text-sm">{{ item.caption || (item.type === 'photo' ? 'Foto kegiatan' : 'Video kegiatan') }}</strong>
+                            <small v-if="item.date" class="mt-1 block">{{ item.date }}</small>
+                        </span>
+                    </button>
+                </div>
+                <p v-else class="rounded-lg border border-dashed border-slate-200 px-5 py-8 text-center text-slate-600">Belum ada {{ activeTab === 'video' ? 'video' : activeTab === 'photo' ? 'foto' : 'media' }} di galeri.</p>
+            </div>
+        </main>
+
+
+        <Modal :show="!!lightbox" max-width="2xl" @close="lightbox = null">
+            <div v-if="lightbox" class="overflow-hidden rounded-lg bg-slate-950 text-white">
+                <div class="flex items-center justify-between gap-3 px-4 py-2">
+                    <h2 class="min-w-0 break-words text-sm font-bold">{{ lightbox.caption || (lightbox.type === 'video' ? 'Video kegiatan' : 'Foto kegiatan') }}</h2>
+                    <button aria-label="Tutup galeri" class="size-10 shrink-0 text-xl" @click="lightbox = null">&times;</button>
+                </div>
+                <img v-if="lightbox.type === 'photo' && lightbox.file_url && !failedThumbs[lightbox.id]" :src="lightbox.file_url" :alt="lightbox.caption || 'Foto kegiatan'" class="max-h-[68dvh] w-full object-contain" />
+                <template v-else-if="lightbox.type === 'video' && ytEmbed(lightbox.video_url)">
+                    <iframe :key="lightbox.id" :title="lightbox.caption || 'Pemutar video YouTube'" :src="ytEmbed(lightbox.video_url)" class="aspect-video w-full" allowfullscreen></iframe>
+                    <a :href="'https://www.youtube.com/watch?v='+ytId(lightbox.video_url)" target="_blank" rel="noopener noreferrer" class="mx-4 my-3 inline-block text-sm underline">Buka di YouTube jika pemutar tidak tersedia</a>
+                </template>
+                <p v-else class="p-5">Media tidak tersedia.</p>
+                <div v-if="filtered.length > 1" class="flex items-center justify-between gap-2 px-4 py-2 text-sm">
+                    <button class="min-h-10" @click="lbPrev">&larr; Sebelumnya</button>
+                    <span class="tabular-nums">{{ lbIndex + 1 }} / {{ filtered.length }}</span>
+                    <button class="min-h-10" @click="lbNext">Berikutnya &rarr;</button>
+                </div>
+            </div>
+        </Modal>
     </div>
 </template>

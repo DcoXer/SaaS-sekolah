@@ -93,7 +93,8 @@ const positionConfig = {
                         <div class="px-5 pb-5">
                             <div class="-mt-8 mb-3 flex items-end justify-between">
                                 <div class="flex size-16 items-center justify-center rounded-full border-4 border-white bg-primary-100 text-xl font-bold text-primary-700 shadow">
-                                    {{ initials(teacher.user.name) }}
+                                    <img v-if="teacher.user.avatar_url" :src="teacher.user.avatar_url" alt="" class="size-full rounded-[inherit] object-cover">
+                                    <span v-else>{{ initials(teacher.user.name) }}</span>
                                 </div>
                                 <button
                                     @click="showDelete = true"

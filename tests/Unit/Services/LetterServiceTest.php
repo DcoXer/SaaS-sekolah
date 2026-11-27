@@ -11,7 +11,6 @@ use App\Models\LetterType;
 use App\Models\SchoolSetting;
 use App\Models\Student;
 use App\Models\User;
-use App\Services\AcademicYearService;
 use App\Services\LetterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -34,7 +33,7 @@ class LetterServiceTest extends TestCase
     {
         parent::setUp();
 
-        $this->service = new LetterService(new AcademicYearService());
+        $this->service = app(LetterService::class);
 
         SchoolSetting::create([
             'name'           => 'MI Darul Hasan',
@@ -147,14 +146,8 @@ class LetterServiceTest extends TestCase
 
     public function test_can_approve_letter(): void
     {
-        $letter = Letter::create([
-            'letter_template_id' => $this->template->id,
-            'category'           => 'keterangan',
-            'requested_by'       => $this->waliUser->id,
-            'student_id'         => $this->student->id,
-            'status'             => 'waiting_approval',
-            'content'            => 'Konten surat',
-        ]);
+        $letter = $this->service->requestLetter($this->template, $this->waliUser, $this->student);
+        $this->service->submitForApproval($letter);
 
         $this->service->approve($letter, $this->kamadUser);
 
@@ -168,14 +161,8 @@ class LetterServiceTest extends TestCase
 
     public function test_can_reject_letter(): void
     {
-        $letter = Letter::create([
-            'letter_template_id' => $this->template->id,
-            'category'           => 'keterangan',
-            'requested_by'       => $this->waliUser->id,
-            'student_id'         => $this->student->id,
-            'status'             => 'waiting_approval',
-            'content'            => 'Konten surat',
-        ]);
+        $letter = $this->service->requestLetter($this->template, $this->waliUser, $this->student);
+        $this->service->submitForApproval($letter);
 
         $this->service->reject($letter, $this->kamadUser, 'Data tidak lengkap.');
 
@@ -250,19 +237,11 @@ class LetterServiceTest extends TestCase
 
     public function test_can_verify_barcode(): void
     {
-        $letter = Letter::create([
-            'letter_template_id' => $this->template->id,
-            'category'           => 'keterangan',
-            'requested_by'       => $this->waliUser->id,
-            'student_id'         => $this->student->id,
-            'status'             => 'approved',
-            'content'            => 'Konten surat',
-            'barcode_code'       => 'test-barcode-123',
-            'approved_by'        => $this->kamadUser->id,
-            'approved_at'        => now(),
-        ]);
+        $letter = $this->service->requestLetter($this->template, $this->waliUser, $this->student);
+        $this->service->submitForApproval($letter);
 
-        $verified = $this->service->verifyBarcode('test-barcode-123');
+        $this->service->approve($letter, $this->kamadUser);
+        $verified = $this->service->verifyBarcode($letter->fresh()->barcode_code);
 
         $this->assertNotNull($verified);
         $this->assertEquals($letter->id, $verified->id);

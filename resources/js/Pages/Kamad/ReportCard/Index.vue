@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
+import BulkChecklist from '@/Components/BulkChecklist.vue';
 import Modal from '@/Components/Modal.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
@@ -39,6 +40,13 @@ const getStats = (classroomId) => {
 
 // ── Generate ──────────────────────────────────────────────────────────────────
 const generateForm = useForm({ semester: 1 });
+
+const bulk = useForm({ year:props.activeYear?.id, semester:1, rooms:[] });
+const eligibleRooms = computed(() => props.classrooms.filter(c => c.students_count > 0).map(c => ({ id:c.id, label:c.name, detail:c.students_count + ' siswa' })));
+function generateSelected() {
+    bulk.semester = semester.value;
+    bulk.post(route('kamad.report-cards.generate-selected'), { preserveScroll:true, onSuccess:() => { bulk.rooms = []; } });
+}
 
 const handleGenerate = (classroom) => {
     generateForm.semester = semester.value;
@@ -108,6 +116,13 @@ const confirmApproveAll = () => {
                     </button>
                 </div>
             </div>
+
+            <details v-if="eligibleRooms.length > 1" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <summary class="cursor-pointer text-sm font-semibold text-primary-700">Siapkan rapor beberapa rombel</summary>
+                <BulkChecklist v-model="bulk.rooms" label="rombel" :options="eligibleRooms" class="my-3" />
+                <p v-for="error in bulk.errors" :key="error" class="text-xs text-red-600">{{ error }}</p>
+                <button class="bulk-submit" :disabled="!bulk.rooms.length || bulk.processing" @click="generateSelected">Siapkan rapor semester {{ semester }}</button>
+            </details>
 
             <!-- No active year -->
             <div

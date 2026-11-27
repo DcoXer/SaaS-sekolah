@@ -20,6 +20,7 @@ class UpdateStudentRequest extends FormRequest
             'nis'         => ['nullable', 'string', 'max:20', "unique:students,nis,{$studentId}"],
             'name'        => ['required', 'string', 'max:100'],
             'gender'      => ['required', 'in:L,P'],
+            'original_grade' => ['sometimes', 'integer', 'between:1,6'],
             'grade'       => ['required', 'integer', 'between:1,6'],
             'birth_place'   => ['nullable', 'string', 'max:100'],
             'birth_date'    => ['nullable', 'date'],

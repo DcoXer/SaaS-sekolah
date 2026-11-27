@@ -50,6 +50,20 @@ class StudentControllerTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_student_grade_edit_respects_current_room_and_detects_a_stale_form(): void
+    {
+        $student = Student::create(['name' => 'Rizky', 'gender' => 'L', 'grade' => 1, 'status' => 'active']);
+        $student->classrooms()->attach($this->classroom->id, ['academic_year_id' => $this->academicYear->id]);
+        $payload = ['name' => 'Rizky', 'gender' => 'L', 'grade' => 2, 'original_grade' => 1];
+        $url = route('operator.students.update', $student);
+        $this->actingAs($this->operator)->put($url, $payload)->assertSessionHasErrors('grade');
+        $this->assertEquals(1, $student->fresh()->grade);
+        $student->classrooms()->detach();
+        $this->put($url, $payload)->assertSessionHasNoErrors();
+        $this->put($url, array_merge($payload, ['grade' => 1]))->assertSessionHasErrors('grade');
+        $this->assertEquals(2, $student->fresh()->grade);
+    }
+
     public function test_guest_cannot_view_students(): void
     {
         $response = $this->get(route('operator.students.index'));
@@ -179,5 +193,16 @@ class StudentControllerTest extends TestCase
                          ]);
 
         $response->assertStatus(403);
+    }
+    public function test_excel_template_round_trips_through_import_preview(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $response = $this->actingAs($this->operator)->get(route('operator.students.import.template'));
+        $response->assertDownload('template_siswa.xlsx');
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('template.xlsx', $response->streamedContent());
+        $this->post(route('operator.students.import.preview'), ['file' => $file])->assertInertia(fn ($page) => $page
+            ->component('Operator/Student/Import')->has('previewData.rows', 2)
+            ->where('previewData.rows.0.nisn', '0136474090')->where('previewData.rows.0.nik', '3671051912130001')
+            ->where('previewData.errors', []));
     }
 }

@@ -77,7 +77,7 @@ class InvoiceController extends Controller
         abort_if(!$activeYear, 404);
 
         return Inertia::render('Keuangan/Invoice/Show', [
-            'student'  => $student->load('classrooms'),
+            'student'  => $student->load(['classrooms' => fn ($rooms) => $rooms->where('classrooms.academic_year_id', $activeYear->id)->wherePivot('academic_year_id', $activeYear->id)]),
             'invoices' => $this->service->getByStudent($student, $activeYear)->map(function ($inv) {
                 $inv->append(['remaining_amount', 'total_paid']);
                 return $inv;

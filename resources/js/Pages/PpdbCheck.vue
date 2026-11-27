@@ -2,7 +2,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
-import PublicHeader from '@/Components/PublicHeader.vue';
 import JsonLd from '@/Components/JsonLd.vue';
 
 defineOptions({ layout: PublicLayout });
@@ -88,8 +87,6 @@ const statusIcon = {
 
     <div class="min-h-screen bg-white font-sans antialiased" style="font-family:'Plus Jakarta Sans',sans-serif">
 
-        <PublicHeader :school="school" :can-login="canLogin" :is-logged-in="isLoggedIn"
-            :dashboard-route="dashboardRoute" active-page="ppdb" />
 
         <!-- Hero -->
         <div class="relative overflow-hidden bg-gradient-to-br from-amber-700 via-amber-600 to-yellow-500 py-16">
@@ -287,8 +284,5 @@ const statusIcon = {
             </div>
         </div>
 
-        <footer class="border-t border-slate-100 bg-slate-50 py-6">
-            <p class="text-center text-xs text-slate-400">&copy; {{ new Date().getFullYear() }} {{ school?.name }}</p>
-        </footer>
     </div>
 </template>

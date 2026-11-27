@@ -45,15 +45,11 @@ class SubjectControllerTest extends TestCase
         $this->assertDatabaseHas('subjects', ['name' => 'Matematika']);
     }
 
-    public function test_store_fails_with_invalid_grade(): void
+    public function test_duplicate_catalog_name_is_rejected(): void
     {
-        $response = $this->actingAs($this->operator)
-                         ->post(route('operator.subjects.store'), [
-                             'name'  => 'Matematika',
-                             'grade' => 7, // invalid, max 6
-                         ]);
-
-        $response->assertSessionHasErrors('grade');
+        Subject::create(['name' => 'Matematika']);
+        $this->actingAs($this->operator)->post(route('operator.subjects.store'), ['name' => 'Matematika'])
+            ->assertSessionHasErrors('name');
     }
 
     public function test_operator_can_update_subject(): void
